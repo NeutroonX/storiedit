@@ -3,7 +3,16 @@ import type { FilmDetails } from "@/lib/film/types";
 import { withMoreArt } from "./artwork";
 import { getFilmPage } from "./letterboxd";
 
-const SLUGS = ["in-the-mood-for-love", "blade-runner-2049", "parasite-2019", "mad-max-fury-road", "spirited-away"];
+const SLUGS = [
+  "dune-part-two",
+  "interstellar",
+  "the-dark-knight",
+  "the-godfather",
+  "la-la-land",
+  "blade-runner-2049",
+  "mad-max-fury-road",
+  "spirited-away",
+];
 
 /** The films on the landing page. Any that cannot be fetched are left out. */
 export async function getShowcase(): Promise<FilmDetails[]> {
