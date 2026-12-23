@@ -3,6 +3,7 @@ import { Antonio, Cinzel, Courier_Prime, Inter, Libre_Caslon_Condensed, Limeligh
 import { Ambient } from "@/components/app/ambient";
 import { NavBar } from "@/components/app/nav-bar";
 import { Providers } from "@/components/app/providers";
+import { Telemetry } from "@/components/app/telemetry";
 import { MAKER } from "@/lib/maker";
 import { siteAddress } from "@/lib/site";
 import "./globals.css";
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Ambient />
           {children}
           <NavBar />
+          <Telemetry />
         </Providers>
       </body>
     </html>

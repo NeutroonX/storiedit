@@ -11,6 +11,7 @@ import { encodeCard } from "@/lib/card/share-link";
 import { excerpt } from "@/lib/film/excerpt";
 import { slugify } from "@/lib/film/slug";
 import { useStudio, type Subject } from "@/lib/store/studio";
+import { report, track } from "@/lib/telemetry/track";
 import { explain, t } from "@/lib/words";
 
 interface Props {
@@ -31,11 +32,13 @@ export function ExportMenu({ name, subject, card, edits, disabled }: Props) {
   /** The preview is only as sharp as the screen, so saving draws the card again at full size. */
   const finished = async () => ({ ...(await card.compose(design.template, design.format)), edits });
 
-  const attempt = async (work: () => Promise<void>) => {
+  const attempt = async (label: string, work: () => Promise<void>) => {
     try {
       await work();
+      track("action", label);
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
+      report(error, label);
       toast.error(explain(error));
     }
   };
@@ -108,10 +111,10 @@ export function ExportMenu({ name, subject, card, edits, disabled }: Props) {
         <Button disabled={disabled}>{t("Export")}</Button>
       </PopoverTrigger>
       <PopoverContent className="w-60 p-2" aria-label={t("Export")}>
-        <Action icon={Share} label="Share" onSelect={() => attempt(share)} />
-        <Action icon={ImageDown} label="Save image" onSelect={() => attempt(saveImage)} />
-        {canRecord() && <Action icon={Film} label="Save video" onSelect={() => attempt(saveVideo)} />}
-        <Action icon={Link2} label="Copy link" onSelect={() => attempt(copyLink)} />
+        <Action icon={Share} label="Share" onSelect={() => attempt("Shared a card", share)} />
+        <Action icon={ImageDown} label="Save image" onSelect={() => attempt("Saved an image", saveImage)} />
+        {canRecord() && <Action icon={Film} label="Save video" onSelect={() => attempt("Saved a video", saveVideo)} />}
+        <Action icon={Link2} label="Copy link" onSelect={() => attempt("Copied a link", copyLink)} />
       </PopoverContent>
     </Popover>
   );

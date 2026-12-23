@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 /**
- * The cookie that keeps a browser let in. It holds no personal details: a date and a random number,
+ * The cookie that keeps a browser let in: a date, a random number and which invite it came from,
  * signed so that only this server can make one.
  */
 export const PASS = "storied-pass";
@@ -17,21 +17,25 @@ export const gateSecret = () => process.env.INVITE_SECRET || null;
 const seconds = () => Math.floor(Date.now() / 1000);
 const sign = (secret: string, body: string) => createHmac("sha256", secret).update(`pass:${body}`).digest("base64url");
 
-export function issuePass(secret: string, now = seconds()): string {
-  const body = `${now}.${randomBytes(12).toString("base64url")}`;
+export function issuePass(secret: string, who: string | null, now = seconds()): string {
+  const body = [now, randomBytes(12).toString("base64url"), ...(who ? [who] : [])].join(".");
   return `${body}.${sign(secret, body)}`;
 }
 
-export function checkPass(secret: string, pass: string | undefined, now = seconds()): "none" | "good" | "renew" {
+const NONE = { state: "none", who: null } as const;
+
+/** `who` is null for browsers let in before passes said so. */
+export function checkPass(secret: string, pass: string | undefined, now = seconds()): { state: "none" | "good" | "renew"; who: string | null } {
   const end = pass?.lastIndexOf(".") ?? -1;
-  if (!pass || end < 0) return "none";
+  if (!pass || end < 0) return NONE;
   const body = pass.slice(0, end);
   const given = Buffer.from(pass.slice(end + 1));
   const wanted = Buffer.from(sign(secret, body));
-  if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) return "none";
-  const age = now - Number.parseInt(body, 10);
-  if (!(age < LIFE)) return "none";
-  return age > RENEW_AFTER ? "renew" : "good";
+  if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) return NONE;
+  const [issued, , who = null] = body.split(".");
+  const age = now - Number(issued);
+  if (!(age < LIFE)) return NONE;
+  return { state: age > RENEW_AFTER ? "renew" : "good", who };
 }
 
 export const passCookie = (value: string) =>

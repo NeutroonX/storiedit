@@ -1,3 +1,4 @@
+import type { OwnerReport } from "@/lib/owner";
 import type { DiaryEntry, FilmDetails, Library } from "@/lib/film/types";
 import { filmFromTmdb, searchTmdb, type SearchHit } from "@/lib/tmdb";
 
@@ -58,3 +59,5 @@ const post = <T>(path: string, body: unknown) => get<T>(path, undefined, { metho
 /** "listed" while the site cannot send email yet: the address is kept, and the code comes later. */
 export const askInvite = (email: string) => post<{ status: "sent" | "listed" }>("/api/invite/join", { email });
 export const enterCode = (code: string) => post<{ status: "in" }>("/api/invite/redeem", { code });
+
+export const fetchOwnerReport = (signal?: AbortSignal) => get<OwnerReport>("/api/owner", signal);

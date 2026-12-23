@@ -26,6 +26,7 @@ import { slugify } from "@/lib/film/slug";
 import { periodsOf, recapOf, type Period } from "@/lib/film/stats";
 import { filmKey, type Library } from "@/lib/film/types";
 import { useLibrary } from "@/lib/store/library";
+import { report as reportFault, track } from "@/lib/telemetry/track";
 import { explain, t } from "@/lib/words";
 
 export function Recap() {
@@ -91,6 +92,7 @@ function PeriodRecap({ library, username, period, periods, onPeriod }: PeriodPro
   const file = `${slugify(`${username} ${period.label}`)}-recap`;
   const report = (error: unknown) => {
     if (error instanceof DOMException && error.name === "AbortError") return;
+    reportFault(error, "Saving a recap");
     toast.error(explain(error));
   };
 
@@ -108,6 +110,7 @@ function PeriodRecap({ library, username, period, periods, onPeriod }: PeriodPro
         zip(Object.fromEntries(images), { level: 0 }, (error, data) => (error ? reject(error) : resolve(data as Uint8Array<ArrayBuffer>))),
       );
       download(new Blob([bytes], { type: "application/zip" }), `${file}.zip`);
+      track("action", "Saved recap images");
       toast.success(t("{n} images saved", { n: images.length }));
     } catch (error) {
       report(error);
@@ -120,6 +123,7 @@ function PeriodRecap({ library, username, period, periods, onPeriod }: PeriodPro
     try {
       const scenes = await Promise.all(slides.map((item) => compose(item)));
       download(await renderMp4(scenes, setRecording, controller.signal), `${file}.mp4`);
+      track("action", "Saved a recap video");
       toast.success(t("Video saved"));
     } catch (error) {
       report(error);

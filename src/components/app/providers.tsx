@@ -1,18 +1,26 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { ApiError } from "@/lib/api";
 import { useLibrary } from "@/lib/store/library";
 import { useSettings } from "@/lib/store/settings";
 import { useStudio } from "@/lib/store/studio";
+import { report } from "@/lib/telemetry/track";
 import { useTmdbKey } from "@/lib/store/tmdb-key";
+
+/** A failed request is worth knowing about when the fault is ours: not a wrong username, and not a lost connection. */
+const reportFault = (error: unknown) => {
+  if (!(error instanceof ApiError) || error.status >= 500) report(error);
+};
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(
     () =>
       new QueryClient({
+        queryCache: new QueryCache({ onError: reportFault }),
+        mutationCache: new MutationCache({ onError: reportFault }),
         defaultOptions: {
           queries: {
             staleTime: Infinity,

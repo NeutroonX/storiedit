@@ -1,7 +1,7 @@
 import { digest, hashCode, newCode } from "./code";
 import type { Store } from "./store";
 
-interface Person {
+export interface Person {
   email: string;
   joinedAt: string;
   sentAt: string | null;
@@ -9,7 +9,7 @@ interface Person {
   code: string | null;
 }
 
-interface Invite {
+export interface Invite {
   person: string;
   madeAt: string;
   usedAt: string | null;
@@ -52,13 +52,22 @@ export async function join(store: Store, email: string, send: ((email: string, c
   return "sent";
 }
 
+/** Short and meaningless on its own. It joins a visit to an invite, so that someone who met a bug can be written to. */
+export const nameOf = (person: string) => person.slice(0, 16);
+
+/** The first master code also opens the owner's page. */
+export const OWNER = "master-1";
+
+export type Answer = { status: "in"; who: string } | { status: "used" | "unknown" };
+
 /** Uses a code up. Master codes are never used up, and work even when the store cannot be reached. */
-export async function redeem(store: Store, typed: string, masters: string[], now = new Date()): Promise<"in" | "used" | "unknown"> {
+export async function redeem(store: Store, typed: string, masters: string[], now = new Date()): Promise<Answer> {
   const hash = hashCode(typed);
-  if (masters.includes(hash)) return "in";
+  const master = masters.indexOf(hash);
+  if (master >= 0) return { status: "in", who: `master-${master + 1}` };
   const invite = await store.read<Invite>(inviteAt(hash));
-  if (!invite) return "unknown";
-  if (invite.data.usedAt) return "used";
+  if (!invite) return { status: "unknown" };
+  if (invite.data.usedAt) return { status: "used" };
   const mine = await store.write(inviteAt(hash), { ...invite.data, usedAt: now.toISOString() }, invite.tag);
-  return mine ? "in" : "used";
+  return mine ? { status: "in", who: nameOf(invite.data.person) } : { status: "used" };
 }

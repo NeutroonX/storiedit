@@ -1,0 +1,18 @@
+/** What the owner's page shows. */
+export interface OwnerReport {
+  connected: boolean;
+  totals: { visits: number; people: number; errors: number };
+  people: { invite: string; email: string; joinedAt: string; sentAt: string | null; usedAt: string | null }[];
+  errors: { id: number; at: string; name: string; page: string | null; detail: { stack?: string; while?: string } | null; visit: Visit | null }[];
+  visits: (Visit & { id: string; started_at: string; seen_at: string; ip: string | null; region: string | null })[];
+  usage: { kind: "page" | "action" | "diary"; name: string; times: number; visits: number }[];
+  speed: { name: string; samples: number; value: number }[];
+}
+
+export interface Visit {
+  invite: string | null;
+  country: string | null;
+  city: string | null;
+  app: string | null;
+  device: Record<string, string | number | boolean | null>;
+}

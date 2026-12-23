@@ -7,8 +7,9 @@ const allowData = createLimiter(600);
 const allowArt = createLimiter(2000);
 const allowJoin = createLimiter(3);
 const allowRedeem = createLimiter(10);
+const allowTelemetry = createLimiter(60);
 
-const LIMITS: Record<string, typeof allowData> = { "/api/img": allowArt, "/api/invite/join": allowJoin, "/api/invite/redeem": allowRedeem };
+const LIMITS: Record<string, typeof allowData> = { "/api/img": allowArt, "/api/invite/join": allowJoin, "/api/invite/redeem": allowRedeem, "/api/telemetry": allowTelemetry };
 
 /** What a visitor without an invite can reach: the way in, cards sent by friends, and the files both need. */
 const OPEN = new Set([
@@ -16,6 +17,8 @@ const OPEN = new Set([
   "/api/invite/join",
   "/api/invite/redeem",
   "/s",
+  "/privacy",
+  "/api/telemetry",
   "/api/img",
   "/api/og",
   "/sw.js",
@@ -36,16 +39,16 @@ export function proxy(request: NextRequest) {
   }
 
   const secret = gateSecret();
-  const pass = secret ? checkPass(secret, request.cookies.get(PASS)?.value) : "good";
-  if (pass === "none" && !OPEN.has(pathname)) {
+  const { state, who } = secret ? checkPass(secret, request.cookies.get(PASS)?.value) : { state: "good", who: null };
+  if (state === "none" && !OPEN.has(pathname)) {
     if (pathname.startsWith("/api/")) return Response.json({ error: "Enter your invite code to go on." }, { status: 401, headers: { "cache-control": "no-store" } });
     const door = new URL("/invite", request.url);
     if (pathname !== "/") door.searchParams.set("to", pathname + search);
     return NextResponse.redirect(door);
   }
 
-  const response = pass !== "none" && pathname === "/invite" ? NextResponse.redirect(new URL("/", request.url)) : NextResponse.next();
-  if (secret && pass === "renew") response.cookies.set(passCookie(issuePass(secret)));
+  const response = state !== "none" && pathname === "/invite" ? NextResponse.redirect(new URL("/", request.url)) : NextResponse.next();
+  if (secret && state === "renew") response.cookies.set(passCookie(issuePass(secret, who)));
   return response;
 }
 

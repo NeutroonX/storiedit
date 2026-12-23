@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { hashCode, newCode } from "@/lib/server/invite/code";
-import { join, redeem } from "@/lib/server/invite/invites";
+import { digest, hashCode, newCode } from "@/lib/server/invite/code";
+import { join, nameOf, OWNER, redeem } from "@/lib/server/invite/invites";
 import { checkPass, issuePass } from "@/lib/server/invite/pass";
 import type { Store } from "@/lib/server/invite/store";
 
@@ -45,9 +45,9 @@ describe("invite codes", () => {
     const { codes, send } = mailbox();
     expect(await join(store, "a@example.com", send)).toBe("sent");
     const answers = await Promise.all(Array.from({ length: 8 }, () => redeem(store, codes[0], [])));
-    expect(answers.filter((answer) => answer === "in")).toHaveLength(1);
-    expect(await redeem(store, codes[0], [])).toBe("used");
-    expect(await redeem(store, "AAAA-BBBB-CCCC", [])).toBe("unknown");
+    expect(answers.filter((answer) => answer.status === "in")).toHaveLength(1);
+    expect(await redeem(store, codes[0], [])).toEqual({ status: "used" });
+    expect(await redeem(store, "AAAA-BBBB-CCCC", [])).toEqual({ status: "unknown" });
   });
 
   it("are never stored, only their hashes", async () => {
@@ -67,8 +67,8 @@ describe("invite codes", () => {
     await join(store, "a@example.com", send, at(6));
     expect(codes).toHaveLength(2);
     expect(paths("people/")).toHaveLength(1);
-    expect(await redeem(store, codes[0], [])).toBe("unknown");
-    expect(await redeem(store, codes[1], [])).toBe("in");
+    expect(await redeem(store, codes[0], [])).toEqual({ status: "unknown" });
+    expect(await redeem(store, codes[1], [])).toEqual({ status: "in", who: nameOf(digest("a@example.com")) });
   });
 
   it("can be asked for again straight away when the email fails", async () => {
@@ -77,7 +77,7 @@ describe("invite codes", () => {
     expect(paths("codes/")).toHaveLength(0);
     const { codes, send } = mailbox();
     await join(store, "a@example.com", send, at(1));
-    expect(await redeem(store, codes[0], [])).toBe("in");
+    expect(await redeem(store, codes[0], [])).toMatchObject({ status: "in" });
   });
 
   it("keep the address when there is no way to send email, and send later", async () => {
@@ -93,21 +93,22 @@ describe("invite codes", () => {
   it("from the owner work any number of times, without the store", async () => {
     const down = new Proxy({} as Store, { get: () => vi.fn().mockRejectedValue(new Error("down")) });
     const masters = [hashCode("ABCD-EFGH-JKMN-PQRS")];
-    for (let i = 0; i < 3; i++) expect(await redeem(down, "abcd efgh jkmn pqrs", masters)).toBe("in");
+    for (let i = 0; i < 3; i++) expect(await redeem(down, "abcd efgh jkmn pqrs", masters)).toEqual({ status: "in", who: OWNER });
   });
 });
 
 describe("the pass", () => {
   const day = 86_400;
   it("lets its holder in, is renewed with use, and ends in time", () => {
-    const pass = issuePass("secret", 0);
-    expect(checkPass("secret", pass, day)).toBe("good");
-    expect(checkPass("secret", pass, 31 * day)).toBe("renew");
-    expect(checkPass("secret", pass, 401 * day)).toBe("none");
+    const pass = issuePass("secret", "someone", 0);
+    expect(checkPass("secret", pass, day)).toEqual({ state: "good", who: "someone" });
+    expect(checkPass("secret", pass, 31 * day)).toEqual({ state: "renew", who: "someone" });
+    expect(checkPass("secret", pass, 401 * day).state).toBe("none");
+    expect(checkPass("secret", issuePass("secret", null, 0), day)).toEqual({ state: "good", who: null });
   });
 
   it("cannot be made up or changed", () => {
-    const [, nonce, signature] = issuePass("secret", 0).split(".");
-    for (const pass of [undefined, "", "x", "1.2.3", `${day}.${nonce}.${signature}`, `0.${nonce}.`, issuePass("other", 0)]) expect(checkPass("secret", pass, day)).toBe("none");
+    const [, nonce, , signature] = issuePass("secret", "someone", 0).split(".");
+    for (const pass of [undefined, "", "x", "1.2.3", `${day}.${nonce}.${signature}`, `0.${nonce}.master-1.${signature}`, `0.${nonce}.`, issuePass("other", "someone", 0)]) expect(checkPass("secret", pass, day).state).toBe("none");
   });
 });

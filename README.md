@@ -58,6 +58,8 @@ flowchart LR
 | --- | --- |
 | `/api/invite/join` | Adds an email to the waitlist and sends a one-time code |
 | `/api/invite/redeem` | Uses up a code and unlocks the browser |
+| `/api/telemetry` | Checks and saves visits and error reports |
+| `/api/owner` | The waitlist and reports, for the owner only |
 | `/api/diary/[user]` | RSS feed to JSON |
 | `/api/film` | Film details and artwork, cached for weeks |
 | `/api/search` | Exact-title film lookup |
@@ -68,7 +70,9 @@ flowchart LR
 
 **Cards.** A template turns a film into a list of layers, and one renderer paints them to a canvas. Adding a layout means writing one function in `src/lib/card/templates`.
 
-**Data.** Diaries, exports, photos and designs stay in the browser. The waitlist keeps an email address and the dates its code was sent and used, in private storage.
+**Data.** Diaries, exports, photos and designs stay in the browser. The waitlist keeps an email address and the dates its code was sent and used.
+
+**Telemetry.** Optional, and off without a database. A visit is a random number held in memory, so nothing is stored on the device. It records the device, a rough location, pages, choices, speed and errors, with addresses, keys and emails removed from error text before it leaves the browser. IP addresses are erased after 7 days and visits after 90, by a job inside the database. Browsers that send Global Privacy Control report errors only. The [privacy page](https://storiedit.vercel.app/privacy) lists it all in plain words.
 
 ## Run it
 
@@ -77,7 +81,7 @@ npm install
 npm run dev
 ```
 
-No environment variables are required. Set the ones in `.env.example` to turn on the invite gate. The compiled engine is included, so Rust is only needed to change it: `engine/build.sh`.
+No environment variables are required. Set the ones in `.env.example` to turn on the invite gate and telemetry, after running `db/setup.sql` in a Supabase project. The compiled engine is included, so Rust is only needed to change it: `engine/build.sh`.
 
 ## Licence
 

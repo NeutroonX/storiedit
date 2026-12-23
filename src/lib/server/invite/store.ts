@@ -1,5 +1,5 @@
-import "server-only";
 import { BlobError, BlobPreconditionFailedError, del, get, put } from "@vercel/blob";
+import { database, type Database } from "../supabase";
 
 /**
  * Small JSON records. A write never replaces something it has not seen: it either creates the record or
@@ -14,7 +14,7 @@ export interface Store {
 
 const access = "private";
 
-export const blobStore: Store = {
+const blobStore: Store = {
   async read<T>(path: string) {
     const found = await get(path, { access, useCache: false });
     if (found?.statusCode !== 200) return null;
@@ -32,3 +32,27 @@ export const blobStore: Store = {
   },
   remove: (path) => del(path),
 };
+
+export const tableStore = (ask: Database): Store => ({
+  async read<T>(path: string) {
+    const [row] = (await ask(`records?select=data,tag&path=eq.${encodeURIComponent(path)}`)).rows as { data: T; tag: string }[];
+    return row ?? null;
+  },
+  async write(path, data, tag) {
+    const next = crypto.randomUUID();
+    const prefer = "return=representation";
+    const { status, rows } = tag
+      ? await ask(`records?path=eq.${encodeURIComponent(path)}&tag=eq.${encodeURIComponent(tag)}`, { method: "PATCH", body: { data, tag: next }, prefer })
+      : await ask("records", { method: "POST", body: { path, data, tag: next }, prefer });
+    return status !== 409 && rows.length ? next : null;
+  },
+  async remove(path) {
+    await ask(`records?path=eq.${encodeURIComponent(path)}`, { method: "DELETE" });
+  },
+});
+
+/** The database once it is connected, and file storage until then. */
+export function inviteStore(): Store {
+  const ask = database();
+  return ask ? tableStore(ask) : blobStore;
+}

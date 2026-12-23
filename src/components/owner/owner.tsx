@@ -1,0 +1,196 @@
+"use client";
+
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Download, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { cn } from "cn";
+import { Footer } from "@/components/app/footer";
+import { TopBar } from "@/components/app/top-bar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ApiError, enterCode, fetchOwnerReport } from "@/lib/api";
+import { download } from "@/lib/card/export";
+import { toCsv } from "@/lib/csv";
+import type { OwnerReport, Visit } from "@/lib/owner";
+import { explain } from "@/lib/words";
+
+const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : null);
+
+export function Owner() {
+  const report = useQuery({ queryKey: ["owner"], queryFn: ({ signal }) => fetchOwnerReport(signal), staleTime: 0 });
+  const shut = report.error instanceof ApiError && report.error.status === 403;
+  return (
+    <div className="pb-(--nav-space)">
+      <TopBar>
+        {report.data?.connected && (
+          <Button variant="glass" size="icon" aria-label="Load again" disabled={report.isFetching} onClick={() => report.refetch()}>
+            <RefreshCw aria-hidden className={cn(report.isFetching && "animate-spin motion-reduce:animate-none")} />
+          </Button>
+        )}
+      </TopBar>
+      <main className="mx-auto max-w-7xl px-5 pt-6 sm:px-8">
+        <h1 className="display text-4xl sm:text-6xl">Behind the screen</h1>
+        {report.isPending && <p role="status" className="mt-6 text-quiet">Loading…</p>}
+        {shut && <OwnerCode onOpen={() => report.refetch()} />}
+        {report.isError && !shut && <p role="alert" className="mt-6 text-destructive">{explain(report.error)}</p>}
+        {report.data && !report.data.connected && <p className="mt-6 max-w-lg text-quiet">The database is not connected yet, so there is nothing to show.</p>}
+        {report.data?.connected && <Report report={report.data} />}
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+function OwnerCode({ onOpen }: { onOpen: () => void }) {
+  const [code, setCode] = useState("");
+  const enter = useMutation({ mutationFn: enterCode, onSuccess: onOpen });
+  return (
+    <form
+      className="mt-6 max-w-md"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (code.trim()) enter.mutate(code);
+      }}
+    >
+      <p className="mb-5 text-quiet">This page opens with your first master code.</p>
+      <div className="flex gap-2">
+        <Input value={code} onChange={(event) => setCode(event.target.value)} aria-label="Owner's code" autoComplete="off" autoCapitalize="characters" spellCheck={false} className="h-13" />
+        <Button type="submit" disabled={enter.isPending || !code.trim()} className="h-13">Open</Button>
+      </div>
+      {enter.isError && <p role="alert" className="mt-3 text-sm text-destructive">{explain(enter.error)}</p>}
+    </form>
+  );
+}
+
+function Report({ report }: { report: OwnerReport }) {
+  const emails = new Map(report.people.map((person) => [person.invite, person.email]));
+  const name = (invite: string | null) => (!invite ? "No invite" : invite.startsWith("master-") ? `Master code ${invite.slice(7)}` : (emails.get(invite) ?? "Removed person"));
+  const used = report.people.filter((person) => person.usedAt).length;
+
+  return (
+    <>
+      <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4">
+        <Figure label="Asked for an invite" value={report.people.length} />
+        <Figure label="Used their code" value={used} />
+        <Figure label="Visits in 7 days" value={report.totals.visits} />
+        <Figure label="Errors in 7 days" value={report.totals.errors} />
+      </dl>
+
+      <Section
+        title="People"
+        empty={!report.people.length && "Nobody has asked for an invite yet."}
+        action={
+          <Button
+            variant="glass"
+            onClick={() => download(new Blob([toCsv([["Email", "Asked", "Code sent", "Code used"], ...report.people.map((person) => [person.email, person.joinedAt, person.sentAt, person.usedAt])])], { type: "text/csv" }), "storied-it-people.csv")}
+          >
+            <Download aria-hidden />
+            Download
+          </Button>
+        }
+      >
+        <Table head={["Email", "Asked", "Code sent", "Code used"]} rows={report.people.map((person) => [person.email, when(person.joinedAt), when(person.sentAt) ?? "Not sent", when(person.usedAt) ?? "Not yet"])} />
+      </Section>
+
+      <Section title="Errors" empty={!report.errors.length && "Nothing has gone wrong."}>
+        <ul className="divide-y divide-border">
+          {group(report.errors).map(({ latest, times }) => (
+            <li key={latest.id}>
+              <details className="py-4">
+                <summary className="cursor-pointer rounded-lg">
+                  <span className="font-medium break-words">{latest.name}</span>
+                  <span className="mt-1 block text-sm text-quiet">{times === 1 ? "Once" : `${times} times`}, last {when(latest.at)} on {latest.page}{latest.detail?.while && `, while: ${latest.detail.while}`}</span>
+                </summary>
+                <p className="mt-3 text-sm">{name(latest.visit?.invite ?? null)}, {latest.visit ? device(latest.visit) : "unknown device"}, {place(latest.visit)}</p>
+                {latest.detail?.stack && <pre tabIndex={0} aria-label="Where it happened" className="mt-3 max-h-72 overflow-auto rounded-2xl bg-surface p-4 text-xs leading-relaxed">{latest.detail.stack}</pre>}
+              </details>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="Latest visits" empty={!report.visits.length && "No visits yet."}>
+        <Table
+          head={["Who", "When", "Device", "Screen", "Place", "IP address", "Came from"]}
+          rows={report.visits.map((visit) => [name(visit.invite), when(visit.started_at), device(visit), String(visit.device.screen ?? ""), place(visit), visit.ip ?? "Erased", String(visit.device.from ?? visit.device.campaign ?? "Direct")])}
+        />
+      </Section>
+
+      <div className="grid gap-x-10 lg:grid-cols-3">
+        <Usage title="Pages" kind="page" report={report} />
+        <Usage title="Choices" kind="action" report={report} />
+        <Usage title="Diaries opened" kind="diary" report={report} />
+      </div>
+
+      <Section title="Speed" empty={!report.speed.length && "Not measured yet."}>
+        <p className="mb-3 text-quiet">Three out of four visits were at least this fast in the last 7 days.</p>
+        <Table head={["Measure", "Value", "Measured"]} rows={report.speed.map(({ name: measure, value, samples }) => [SPEED[measure] ?? measure, measure === "CLS" ? value.toFixed(2) : `${(value / 1000).toFixed(2)} s`, `${samples} times`])} />
+      </Section>
+    </>
+  );
+}
+
+const SPEED: Record<string, string> = { TTFB: "Server answers", FCP: "First thing appears", LCP: "Main picture appears", INP: "Reacts to a tap", CLS: "Layout movement (0 is still)", FID: "First tap" };
+
+const device = ({ device: { browser, system, model } }: Visit) => [model, system, browser].filter(Boolean).join(", ");
+const place = (visit: Visit | null) => [visit?.city, visit?.country].filter(Boolean).join(", ") || "Unknown place";
+
+function group(errors: OwnerReport["errors"]) {
+  const found = new Map<string, { latest: OwnerReport["errors"][number]; times: number }>();
+  for (const error of errors) {
+    const known = found.get(error.name);
+    if (known) known.times++;
+    else found.set(error.name, { latest: error, times: 1 });
+  }
+  return [...found.values()];
+}
+
+function Figure({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex flex-col-reverse justify-end">
+      <dt className="mt-1 text-sm text-quiet">{label}</dt>
+      <dd className="display text-5xl tabular-nums">{value.toLocaleString("en")}</dd>
+    </div>
+  );
+}
+
+function Section({ title, empty, action, children }: { title: string; empty?: string | false; action?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="mt-14 min-w-0">
+      <div className="mb-4 flex min-h-11 items-center justify-between gap-4">
+        <h2 className="display text-2xl sm:text-3xl">{title}</h2>
+        {!empty && action}
+      </div>
+      {empty ? <p className="text-quiet">{empty}</p> : children}
+    </section>
+  );
+}
+
+function Usage({ title, kind, report }: { title: string; kind: OwnerReport["usage"][number]["kind"]; report: OwnerReport }) {
+  const rows = report.usage.filter((item) => item.kind === kind).slice(0, 12);
+  return (
+    <Section title={title} empty={!rows.length && "None in the last 7 days."}>
+      <Table head={["Name", "Times"]} rows={rows.map((item) => [item.name, String(item.times)])} />
+    </Section>
+  );
+}
+
+/** Wide ones scroll inside their own frame, so the page never does. */
+function Table({ head, rows }: { head: string[]; rows: (string | null)[][] }) {
+  return (
+    <div tabIndex={0} role="group" aria-label={head.join(", ")} className="max-h-[34rem] overflow-auto rounded-2xl">
+      <table className="w-full text-left text-sm">
+        <thead className="sticky top-0 bg-background">
+          <tr>{head.map((label) => <th key={label} scope="col" className="border-b py-3 pr-6 font-medium whitespace-nowrap text-quiet">{label}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.map((row, i) => (
+            <tr key={i} className="border-b border-border/60 last:border-0">
+              {row.map((value, j) => <td key={j} className={cn("py-3 pr-6 whitespace-nowrap", j === 0 ? "font-medium" : "text-quiet tabular-nums")}>{value}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

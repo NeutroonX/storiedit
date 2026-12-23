@@ -2,6 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useId, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,7 +39,7 @@ export function InviteForm() {
   const busy = current.isPending || enter.isSuccess;
   const value = asking ? email : code;
   const note = asking
-    ? ask.data?.status === "listed" ? "You are on the list. Your code will come by email." : "We use your email only to send your invite code."
+    ? ask.data?.status === "listed" ? "You are on the list. Your code will come by email." : "Your code comes by email. We never share your address."
     : ask.data?.status === "sent" ? "Check your inbox and spam folder. Your code works once." : "Your code works once, and this browser stays unlocked.";
 
   return (
@@ -76,7 +77,7 @@ export function InviteForm() {
       {current.isError ? (
         <p id={noteId} role="alert" className="mt-3 text-sm text-destructive">{explain(current.error)}</p>
       ) : (
-        <p id={noteId} role="status" className="mt-3 text-sm text-quiet">{t(note)}</p>
+        <p id={noteId} role="status" className="mt-3 text-sm text-quiet">{t(note)} <Link href="/privacy" className="whitespace-nowrap rounded-sm text-foreground underline decoration-tint underline-offset-4">{t("What we keep")}</Link></p>
       )}
       <Button type="button" variant="glass" className="mt-4" onClick={() => setStep(asking ? "code" : "email")}>
         {t(asking ? "I have a code" : "I need a code")}
