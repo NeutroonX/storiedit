@@ -84,9 +84,8 @@ export function DiaryHome({ library }: { library: Library }) {
 
         {ROWS.map((id) => <Row key={id} id={id} films={films.filter(SHELVES[id].test)} />)}
 
-        <section className="mx-auto mt-14 grid max-w-7xl gap-4 px-5 sm:px-8 md:grid-cols-2">
+        <section className="mx-auto mt-14 max-w-7xl px-5 sm:px-8">
           <Door href="/year" title="Your year, slide by slide" text="Hours, directors, decades and ratings, saved as images or one video. Works best with an export ZIP." art={details?.backdrop} />
-          <Door href="/match" title="Two diaries, one score" text="See the films you both rated, where you agree, and which one to argue about." art={details?.backdrops.at(-1) ?? films[1]?.poster} />
         </section>
       </main>
       <Footer />

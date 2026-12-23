@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Clapperboard, House, Users, WandSparkles } from "lucide-react";
+import { CalendarDays, Clapperboard, House, WandSparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "cn";
@@ -11,7 +11,6 @@ const ROUTES = [
   { href: "/diary", label: "Diary", icon: Clapperboard },
   { href: "/studio", label: "Studio", icon: WandSparkles },
   { href: "/year", label: "Recap", icon: CalendarDays },
-  { href: "/match", label: "Match", icon: Users },
 ] as const;
 
 /** Pages that need the whole screen bring their own way back. */

@@ -1,9 +1,8 @@
 import type { RecapStats, Tally } from "@/lib/film/stats";
-import type { MatchResult, SharedFilm } from "@/lib/film/match";
 import { t } from "@/lib/words";
 import type { Layer, Stage } from "../types";
 import { rail, wall } from "./set";
-import { backdrop, block, formatRating, handle, isWide, names as joinNames, poster, small, stack, title } from "./parts";
+import { backdrop, block, formatRating, handle, isWide, small, stack, title } from "./parts";
 
 export interface RecapSlide {
   id: string;
@@ -148,37 +147,3 @@ function rankingSlide(id: string, name: string, text: string, rows: Tally[]): Re
     },
   };
 }
-
-export function matchCard(stage: Stage, names: [string, string], result: MatchResult): (Layer | null)[] {
-  const { safe, palette } = stage;
-  const score = title(stage, `${result.score ?? 0}%`, { x: safe.x, y: safe.y, w: isWide(stage) ? safe.w * 0.55 : safe.w, h: safe.h * 0.36 }, { maxLines: 1, maxSize: 800, color: palette.tint, id: "score", label: "Score" });
-  const who = title(stage, joinNames(names), { x: safe.x, y: score.box.y + score.box.h + 50, w: isWide(stage) ? safe.w * 0.55 : safe.w, h: safe.h * 0.14 }, { align: "stagger", maxLines: 2, maxSize: 130 });
-  const top = who.box.y + who.box.h + 36;
-  const row = (id: string, text: string, pairs: SharedFilm[], y: number, h: number) => {
-    const films = pairs.filter((pair) => pair.film.poster).slice(0, 4);
-    if (!films.length) return [];
-    const w = Math.min((h - 100) / 1.5, (safe.w - 54) / 4);
-    return [
-      small(stage, `${id}-title`, "Heading", t(text), { x: safe.x, y, w: safe.w }, { strong: true, size: 36 }),
-      ...films.flatMap((pair, i) => {
-        const x = safe.x + i * (w + 18);
-        return [
-          poster(pair.film.poster, { x, y: y + 60, w, h: w * 1.5 }, { id: `${id}-${i}`, radius: 12 }),
-          small(stage, `${id}-ratings-${i}`, "Ratings", joinNames([formatRating(pair.a!), formatRating(pair.b!)]), { x, y: y + 66 + w * 1.5, w }, { size: 28, color: palette.dim }),
-        ];
-      }),
-    ];
-  };
-  const art = result.agree[0]?.film.poster ?? result.shared[0]?.film.poster ?? null;
-  const start = top + 90;
-  const half = (safe.y + safe.h - start) / 2;
-  return [
-    backdrop(art, { x: 0, y: 0, w: stage.w, h: stage.h }, "tinted", { dim: 0.6, fades: [{ edge: "bottom", reach: 0.75, solid: 0.3 }] }),
-    score,
-    who,
-    small(stage, "basis", "Basis", t("From {n} films you both rated", { n: result.ratedTogether }), { x: safe.x, y: top, w: safe.w }, { color: palette.dim, size: 34 }),
-    ...row("agree", "You agree on", result.agree, start, half),
-    ...row("clash", "You argue about", result.clash, start + half, half),
-  ];
-}
-

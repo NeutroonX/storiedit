@@ -7,13 +7,12 @@ import { layerAt, stacked } from "@/lib/card/paint";
 import { watermark } from "@/lib/card/scene";
 import { decodeCard, encodeCard, type SharedCard } from "@/lib/card/share-link";
 import { filmCard, isSetTemplate, setCard, TEMPLATES, type TemplateId } from "@/lib/card/templates";
-import { matchCard, recapSlides } from "@/lib/card/templates/recap";
+import { recapSlides } from "@/lib/card/templates/recap";
 import { balance, fitPassage } from "@/lib/card/text";
 import { PLAIN, WATERMARK, withWatermark } from "@/lib/card/style";
 import type { FormatId, Layer, Logo, RatingStyle, Stage, Typesetter } from "@/lib/card/types";
 import { VOICES, type VoiceId } from "@/lib/card/voices";
 import { findLook, gradeOf, isNeutral, LOOKS, NEUTRAL, relook, toSettings, type LookId } from "@/lib/engine/grade";
-import { compareTaste } from "@/lib/film/match";
 import { recapOf } from "@/lib/film/stats";
 import { filmKey } from "@/lib/film/types";
 import { details, entry } from "../fixtures";
@@ -109,16 +108,14 @@ describe("templates", () => {
     }
   });
 
-  it("keep recap slides and the match card inside every shape", () => {
+  it("keep recap slides inside every shape", () => {
     const films = Array.from({ length: 12 }, (_, i) => entry({ id: String(i), title: `Film number ${i}`, year: 1970 + i * 5, rating: ((i % 10) + 1) / 2, watchedOn: `2025-${String(i + 1).padStart(2, "0")}-10` }));
     const known = new Map(films.map((film, i) => [filmKey(film), details({ directors: [`Director ${i % 4}`], genres: [`Genre ${i % 4}`] })]));
     const slides = recapSlides(recapOf(films, { label: "2025", from: "2025-01-01", to: "2025-12-31" }, known));
     expect(slides.map((slide) => slide.id)).toEqual(["opening", "watches", "hours", "ratings", "months", "directors", "genres", "decades", "favourites"]);
-    const match = compareTaste(films, films.map((film) => ({ ...film, rating: 3 })));
     for (const format of formats) for (const voice of ["poster", "system"] as const) {
       const on = stage(format, voice);
       for (const slide of slides) expectInside(slide.build(on).filter((layer) => layer !== null), on);
-      expectInside(matchCard(on, ["first_member_x", "second_member"], match).filter((layer) => layer !== null), on);
     }
   });
 });

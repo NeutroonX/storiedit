@@ -2,12 +2,11 @@ import { XMLParser } from "fast-xml-parser";
 import { describe, expect, it } from "vitest";
 import { excerpt } from "@/lib/film/excerpt";
 import { ImportError, libraryFromCsv, parseCsv, readExport } from "@/lib/film/export-zip";
-import { compareTaste } from "@/lib/film/match";
 import { slugify } from "@/lib/film/slug";
 import { longestStreak, periodsOf, recapOf } from "@/lib/film/stats";
 import { filmKey } from "@/lib/film/types";
 import { decodeEntities, parseFeed, parseFilmPage } from "@/lib/server/letterboxd-parse";
-import { details, entry, exportFiles, exportZip } from "../fixtures";
+import { details, exportFiles, exportZip } from "../fixtures";
 
 const parse = (xml: string) => parseFeed(new XMLParser({ ignoreAttributes: false, parseTagValue: false, isArray: (name) => name === "item" }).parse(xml));
 
@@ -102,26 +101,6 @@ describe("stats", () => {
   it("measures streaks across a month end and ignores double features", () => {
     expect(longestStreak(["2026-02-28", "2026-03-01", "2026-03-01", "2026-03-02", "2026-03-05"])).toBe(3);
     expect(longestStreak([])).toBe(0);
-  });
-});
-
-describe("match", () => {
-  const films = ["A", "B", "C"].map((title) => entry({ id: title, title, year: 2000, rating: 4 }));
-
-  it("scores identical ratings 100 and opposite ones 0", () => {
-    expect(compareTaste(films, films).score).toBe(100);
-    const low = films.map((film) => ({ ...film, rating: 0.5 }));
-    const high = films.map((film) => ({ ...film, rating: 5 }));
-    expect(compareTaste(low, high)).toMatchObject({ score: 0, agree: [] });
-  });
-
-  it("gives no score below three films rated by both", () => {
-    expect(compareTaste(films.slice(0, 2), films)).toMatchObject({ score: null, ratedTogether: 2 });
-  });
-
-  it("matches a feed entry with an export entry of the same film", () => {
-    const feed = [entry({ tmdbId: 1, tmdbType: "movie" })];
-    expect(compareTaste(feed, [entry()]).shared).toHaveLength(1);
   });
 });
 

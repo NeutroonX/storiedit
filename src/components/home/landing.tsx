@@ -83,9 +83,8 @@ export function Landing({ films }: { films: FilmDetails[] }) {
           </section>
         )}
 
-        <section className="mx-auto mt-20 grid max-w-7xl gap-4 px-5 sm:px-8 md:grid-cols-2">
+        <section className="mx-auto mt-20 max-w-7xl px-5 sm:px-8">
           <Door href="/year" title="Your year, slide by slide" text="Hours, directors, decades and ratings, saved as images or one video. Works best with an export ZIP." art={films[1]?.backdrop} />
-          <Door href="/match" title="Two diaries, one score" text="See the films you both rated, where you agree, and which one to argue about." art={films[2]?.backdrop} />
         </section>
       </main>
       <Footer />
@@ -93,7 +92,7 @@ export function Landing({ films }: { films: FilmDetails[] }) {
   );
 }
 
-export function Door({ href, title, text, art }: { href: "/year" | "/match"; title: string; text: string; art: string | null | undefined }) {
+export function Door({ href, title, text, art }: { href: "/year"; title: string; text: string; art: string | null | undefined }) {
   return (
     <Link href={href} className="group glass relative flex min-h-64 flex-col justify-end overflow-hidden rounded-4xl p-6 sm:p-8">
       {art && <PosterImage src={art} title="" detail={960} className="absolute inset-0 aspect-auto size-full rounded-none opacity-70 transition-transform duration-700 group-hover:scale-105" />}

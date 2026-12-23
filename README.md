@@ -1,8 +1,36 @@
 # Storied IT
 
-Turn a Letterboxd diary into story cards, short videos and a year in film.
+**Your film diary, worth framing.** Type a Letterboxd username and turn what you watched into posters, short videos and a year in film. No account needed.
 
-**Live:** [storiedit.vercel.app](https://storiedit.vercel.app)
+**[Open the app →](https://storiedit.vercel.app)**
+
+![Six story cards for the same film, each in a different layout](.github/cards.webp)
+
+<sub>One film, six of the layouts, drawn with placeholder art.</sub>
+
+## What it does
+
+- **27 layouts.** A cassette, a cinema ticket, an instant photo, a clapperboard, a receipt, a film strip and more, each in 9:16, 4:5, 1:1 and 16:9.
+- **A real editor.** Drag, resize, tilt, recolour, reorder or hide the layers. Add text and stamps. Undo and redo as you go.
+- **A darkroom.** 11 looks, from Noir and Nitrate to Newsprint, with grain, halftone, duotone, blur and light all adjustable.
+- **Artwork it draws itself.** 14 poster designs made from a film's own stills and colours, and 17 backgrounds that need no picture at all.
+- **Cards that move.** Any card exports as a PNG or, where the browser can record, a six-second MP4.
+- **Your year in film.** Hours, streaks, directors, genres, decades and favourites, as slides or a single video.
+- **Installable, and still opens offline.** On true black, for OLED screens.
+
+## The interesting parts
+
+**The image lab is 57 KB of Rust.** Every look runs in a WebAssembly engine with SIMD, inside a web worker, so sliders stay smooth while it works through raw pixels.
+
+**The blur costs the same at any size.** Three box blurs in a row look like a Gaussian, and a running sum makes a huge radius as cheap as a small one.
+
+**Posters choose their own colours.** Each pixel votes for its hue, weighted by how vivid it is. Near-black and near-white do not get a vote. The winners tint the card and the room around it.
+
+**A shared card has no database row.** The whole design is compressed into the link itself. Opening the link redraws the card from scratch.
+
+**One renderer for everything.** The preview, the PNG and every video frame go through the same function, and a video settles into the still card.
+
+**Your TMDB key never reaches the server.** It stays in your browser and goes only to TMDB, and a content security policy blocks pages from connecting to any other outside service.
 
 ## Architecture
 
@@ -22,13 +50,9 @@ flowchart LR
   UI -- reader's own key --> TMDB[TMDB]
 ```
 
-### Diary: RSS
+**Diary.** The server reads the member's public Letterboxd RSS feed, turns the XML into typed entries and caches it for a few minutes. The feed only holds recent films, so a full history comes from the Letterboxd export ZIP, which is unpacked in the browser and never uploaded.
 
-`/api/diary/[user]` fetches the member's public Letterboxd RSS feed, parses the XML into typed entries (film, date, rating, rewatch, like, review) and caches the result for a few minutes. The feed only holds recent activity, so a full history comes from the Letterboxd export ZIP, which is unpacked in the browser and never uploaded.
-
-### Server
-
-Next.js App Router on Vercel. The server has no database, accounts or stored keys.
+**Server.** Next.js App Router on Vercel, with no database, accounts or stored keys. Input is validated, and requests are rate limited per client on each server instance.
 
 | Route | Job |
 | --- | --- |
@@ -38,22 +62,9 @@ Next.js App Router on Vercel. The server has no database, accounts or stored key
 | `/api/img` | Resizes artwork to WebP with sharp, from an allowlist of hosts |
 | `/api/og` | Link preview images |
 
-Input is validated, and requests are rate limited per client on each server instance.
+**Cards.** A template turns a film into a list of layers, and one renderer paints them to a canvas. Adding a layout means writing one function in `src/lib/card/templates`.
 
-### Image engine: Rust
-
-`engine/` is a Rust crate compiled to WebAssembly with SIMD. It handles colour grading, duotone, grain, blur and palette extraction. It runs in a web worker on raw RGBA pixels, so the page stays responsive while a card is edited.
-
-### Cards
-
-A template turns a film into a list of layers, and one renderer paints those layers to a canvas. The preview, the PNG and the MP4 all use that renderer, so an export matches what is on screen. Video is encoded in the browser.
-
-### Data and privacy
-
-- Diaries, exports, photos and card designs stay in the browser.
-- A share link carries the compressed card in its own address, so nothing is saved on the server.
-- Each reader can add their own TMDB key for more artwork. It is stored in their browser and sent only to TMDB. A content security policy limits where pages can send data.
-- A service worker keeps visited pages and artwork available offline.
+**Data.** Diaries, exports, photos and designs stay in the browser.
 
 ## Run it
 
