@@ -1,0 +1,304 @@
+/* Reelroom's look: true black, so an AMOLED screen is switched off wherever there is no picture.
+ * Panels are black with a hairline edge, and white marks what is active. Other themes light the room.
+ * Card templates hold their own canvas colours, worked out per film in lib/card/color.ts.
+ */
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+
+  /* The film in view overrides these two on <html>. */
+  --film-tint: #e8c39a;
+  --on-film-tint: #000000;
+
+  --background: #000000;
+  --foreground: #ffffff;
+  --quiet: rgb(255 255 255 / 0.7);
+  --surface: rgb(255 255 255 / 0.06);
+  --raised: rgb(255 255 255 / 0.12);
+  --line: rgb(255 255 255 / 0.14);
+  --edge: rgb(255 255 255 / 0.16);
+  --solid: #000000;
+  --bar: rgb(0 0 0 / 0.86);
+  --sheen: linear-gradient(to bottom, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.02));
+
+  --tint: var(--film-tint);
+  --on-tint: var(--on-film-tint);
+  /* What the main button and the chosen chip are made of. */
+  --cta: linear-gradient(100deg, var(--tint), color-mix(in oklab, var(--tint) 70%, white));
+  --on-cta: var(--on-tint);
+  --chosen: #ffffff;
+  --on-chosen: #000000;
+
+  /* Light of the room, from the ceiling down, and how much of the film shows through. */
+  --light: #000000;
+  --art-strength: 0;
+
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--solid);
+  --popover-foreground: var(--foreground);
+  --primary: var(--tint);
+  --primary-foreground: var(--on-tint);
+  --secondary: var(--raised);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--raised);
+  --muted-foreground: var(--quiet);
+  --accent: var(--raised);
+  --accent-foreground: var(--foreground);
+  --destructive: #ff8a80;
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--foreground);
+  --radius: 0.625rem;
+
+  /* San Francisco on Apple devices, Inter elsewhere. */
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-inter), sans-serif;
+
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --nav-space: 7.5rem;
+}
+
+[data-theme="film"],
+[data-theme="velvet"],
+[data-theme="slate"],
+[data-theme="dusk"] {
+  --surface: rgb(255 255 255 / 0.07);
+  --sheen: linear-gradient(to bottom, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.05));
+}
+
+[data-theme="film"] {
+  --solid: #141416;
+  --bar: rgb(24 24 28 / 0.72);
+  --light: linear-gradient(to bottom, rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.55) 45%, #000000 92%);
+  --art-strength: 0.75;
+}
+
+[data-theme="velvet"] {
+  --tint: #ff7eb0;
+  --on-tint: #2a0518;
+  --cta: linear-gradient(100deg, #d92c5a, #a826b8);
+  --on-cta: #ffffff;
+  --chosen: linear-gradient(100deg, #d92c5a, #a826b8);
+  --on-chosen: #ffffff;
+  --solid: #210c1a;
+  --bar: rgb(58 20 44 / 0.74);
+  --light: linear-gradient(to bottom, rgb(92 18 64 / 0.82), rgb(58 14 42 / 0.9) 40%, #14060f 95%);
+  --art-strength: 0.6;
+}
+
+[data-theme="slate"] {
+  --tint: #c9d8e6;
+  --on-tint: #10181f;
+  --cta: linear-gradient(to bottom, #f1f6fa, #cfdce7);
+  --on-cta: #10181f;
+  --chosen: #e8f0f6;
+  --on-chosen: #10181f;
+  --solid: #1c252d;
+  --bar: rgb(48 60 71 / 0.76);
+  --light: linear-gradient(to bottom, rgb(52 66 78 / 0.86), rgb(34 44 53 / 0.94) 50%, #161d23);
+  --art-strength: 0.45;
+}
+
+[data-theme="dusk"] {
+  --tint: #ffb3a7;
+  --on-tint: #2b0d14;
+  --cta: #ffffff;
+  --on-cta: #16182b;
+  --solid: #1a1c30;
+  --bar: rgb(38 42 74 / 0.72);
+  --light: linear-gradient(170deg, rgb(16 22 46 / 0.75), rgb(34 48 98 / 0.8) 38%, rgb(92 56 92 / 0.88) 76%, #7a4456);
+  --art-strength: 0.7;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-quiet: var(--quiet);
+  --color-tint: var(--tint);
+  --color-on-tint: var(--on-tint);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-ui);
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 3px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 2px);
+  --ease-ios: var(--ease);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  /* Only here: a background on the body would cover the light behind the page. */
+  html {
+    background: var(--background);
+  }
+
+  body {
+    color: var(--foreground);
+    font-family: var(--font-ui);
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+
+  button:not(:disabled),
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--tint);
+    color: var(--on-tint);
+  }
+}
+
+/* One still layer behind every page. The picture arrives blurred, so nothing is filtered here. */
+@utility room-light {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--background);
+
+  & img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: var(--art-strength);
+    animation: room-lit 900ms ease-out;
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--light);
+  }
+}
+
+@keyframes room-lit {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The room is already blurred, so glass needs only a sheen and an edge. */
+@utility glass {
+  background: var(--sheen);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+/* For the few bars that content scrolls beneath. */
+@utility glass-bar {
+  background: var(--bar);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  backdrop-filter: blur(22px) saturate(1.5);
+}
+
+@utility chosen {
+  background: var(--chosen);
+  color: var(--on-chosen);
+}
+
+@utility display {
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  min-width: 0;
+}
+
+/* Art that melts into the room at its foot. */
+@utility melt {
+  mask-image: linear-gradient(to bottom, black 30%, rgb(0 0 0 / 0.35) 72%, transparent);
+}
+
+@utility melt-side {
+  mask-image: linear-gradient(to bottom, black 55%, transparent), linear-gradient(to right, transparent, black 45%);
+  mask-composite: intersect;
+}
+
+/* Neighbours in a carousel step back as they leave the middle. */
+@utility steps-back {
+  @supports (animation-timeline: view(inline)) {
+    animation: step-back linear both;
+    animation-timeline: view(inline);
+  }
+}
+
+@keyframes step-back {
+  0%,
+  100% {
+    transform: scale(0.82);
+    opacity: 0.55;
+  }
+  50% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Someone with a diary open should not see the welcome page flash by. The attribute is set before first paint. */
+[data-returning] [data-welcome] {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .steps-back {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,70 @@
+"use client";
+
+import { Loader2 } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useT } from "@/hooks/use-t";
+import { useOpenDiary } from "@/hooks/use-open-diary";
+
+export function DiaryForm({ onOpened }: { onOpened?: () => void }) {
+  const t = useT();
+  const [username, setUsername] = useState("");
+  const file = useRef<HTMLInputElement>(null);
+  const diary = useOpenDiary();
+  const errorId = useId();
+  const reading = diary.isPending;
+
+  return (
+    <form
+      className="w-full max-w-md"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (username.trim()) diary.mutate(username, { onSuccess: onOpened });
+      }}
+    >
+      <div className="flex gap-2">
+        <Input
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
+          aria-label={t("Letterboxd username")}
+          aria-invalid={diary.isError}
+          aria-describedby={diary.isError ? errorId : undefined}
+          placeholder={t("Letterboxd username")}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          className="h-13"
+        />
+        <Button type="submit" disabled={reading || !username.trim()} className="h-13">
+          {reading && <Loader2 aria-hidden className="animate-spin" />}
+          {t("Open diary")}
+        </Button>
+      </div>
+      <input
+        ref={file}
+        type="file"
+        accept=".zip,application/zip"
+        aria-label={t("Letterboxd export file")}
+        className="sr-only"
+        tabIndex={-1}
+        onChange={(event) => {
+          const picked = event.target.files?.[0];
+          if (picked) diary.mutate(picked, { onSuccess: onOpened });
+          event.target.value = "";
+        }}
+      />
+      {diary.isError ? (
+        <p id={errorId} role="alert" className="mt-3 text-sm text-destructive">{t.error(diary.error)}</p>
+      ) : (
+        <p className="mt-3 text-sm text-quiet">
+          {t("The username shows recent films.")}{" "}
+          <button type="button" onClick={() => file.current?.click()} className="rounded-sm text-foreground underline decoration-tint underline-offset-4">
+            {t("Open your export ZIP")}
+          </button>{" "}
+          {t("for every film.")}
+        </p>
+      )}
+    </form>
+  );
+}

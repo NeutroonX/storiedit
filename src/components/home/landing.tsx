@@ -1,0 +1,113 @@
+"use client";
+
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { cn } from "cn";
+import { DiaryForm } from "@/components/app/diary-form";
+import { LiveCard } from "@/components/app/live-card";
+import { PosterImage } from "@/components/app/poster-image";
+import { TopBar } from "@/components/app/top-bar";
+import { useT } from "@/hooks/use-t";
+import { useRoom, useTints } from "@/hooks/use-tints";
+import { TEMPLATES, templateIds, type FilmTemplateId } from "@/lib/card/templates";
+import type { FilmSubject } from "@/lib/card/types";
+import { entryFromFilm } from "@/lib/film/entry";
+import type { FilmDetails } from "@/lib/film/types";
+import type { Message } from "@/lib/i18n";
+
+/** Back to front, with the tilt of each card in the deck. */
+const DECK: { template: FilmTemplateId; tilt: string }[] = [
+  { template: "tape", tilt: "-rotate-12 -translate-x-[34%] translate-y-[5%] scale-90" },
+  { template: "glass", tilt: "rotate-12 translate-x-[34%] translate-y-[5%] scale-90" },
+  { template: "framed", tilt: "" },
+];
+const SHOWN: FilmTemplateId[] = ["marquee", "instant", "slate", "strip", "receipt", "titleCard", "spine", "stub", "seats", "round"];
+const LAYOUTS = templateIds("film").length + templateIds("quote").length + templateIds("set").length;
+
+export function Landing({ films }: { films: FilmDetails[] }) {
+  const t = useT();
+  const [index, setIndex] = useState(0);
+  const film = films[index];
+  const [tint] = useTints(film?.poster);
+  useRoom(film && tint, film?.poster);
+  const subject = useMemo<FilmSubject | null>(
+    () => film && { entry: { ...entryFromFilm(film), rating: 4.5 }, details: film, poster: film.poster, still: film.backdrop, quote: null },
+    [film],
+  );
+
+  return (
+    <div data-welcome className="pb-(--nav-space)">
+      <TopBar />
+      <main>
+        <section className="mx-auto grid max-w-7xl items-center gap-x-16 gap-y-12 overflow-x-clip px-5 pt-6 sm:px-8 lg:min-h-[calc(100dvh-5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:pt-0 lg:pb-24">
+          <div className="min-w-0 max-lg:text-center">
+            <h1 className="display text-[clamp(2.75rem,6.4vw,5.75rem)]">{t("Your diary, made for the big screen")}</h1>
+            <p className="mt-5 mb-8 max-w-md text-lg text-quiet max-lg:mx-auto">{t("Turn a Letterboxd diary into story cards, short videos and a year in film.")}</p>
+            <div className="flex max-lg:justify-center">
+              <DiaryForm />
+            </div>
+          </div>
+          {subject && (
+            <div className="min-w-0">
+              <div className="relative mx-auto aspect-9/16 w-[52vw] max-w-64 lg:max-w-72">
+                {DECK.map(({ template, tilt }) => (
+                  <LiveCard key={template} subject={subject} tint={tint} template={template} className={cn("absolute inset-0 rounded-4xl shadow-2xl transition-transform duration-500", tilt)} />
+                ))}
+              </div>
+              <ul aria-label={t("Choose a film")} className="relative mt-10 flex justify-center gap-3">
+                {films.map((item, i) => (
+                  <li key={item.slug}>
+                    <button type="button" aria-label={item.title} aria-pressed={i === index} onClick={() => setIndex(i)} className={cn("block w-11 overflow-hidden rounded-xl transition-[opacity,scale] duration-300", i === index ? "scale-115" : "opacity-55 hover:opacity-100")}>
+                      <PosterImage src={item.poster} title="" detail={240} className="rounded-xl" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+
+        {subject && (
+          <section className="mx-auto max-w-7xl px-5 pt-20 sm:px-8 lg:pt-4">
+            <h2 className="display text-3xl sm:text-5xl">{t("{n} poster styles, all yours to edit", { n: LAYOUTS })}</h2>
+            <p className="mt-3 max-w-lg text-quiet">{t("Swap the artwork, change the lettering, add grain or a duotone, and move anything.")}</p>
+            <ul tabIndex={0} aria-label={t("Poster styles")} className="no-scrollbar -mx-5 mt-8 flex snap-x scroll-px-5 gap-4 overflow-x-auto px-5 sm:-mx-8 sm:scroll-px-8 sm:px-8">
+              {SHOWN.map((template) => (
+                <li key={template} className="w-44 shrink-0 snap-start sm:w-56">
+                  <LiveCard subject={subject} tint={tint} template={template} />
+                  <p className="mt-3 text-sm font-medium text-quiet">{TEMPLATES[template].name}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section className="mx-auto mt-20 grid max-w-7xl gap-4 px-5 sm:px-8 md:grid-cols-2">
+          <Door href="/year" title="Your year, slide by slide" text="Hours, directors, decades and ratings, saved as images or one video. Works best with an export ZIP." art={films[1]?.backdrop} />
+          <Door href="/match" title="Two diaries, one score" text="See the films you both rated, where you agree, and which one to argue about." art={films[2]?.backdrop} />
+        </section>
+      </main>
+      <footer className="mx-auto mt-20 max-w-7xl px-5 text-sm text-quiet sm:px-8">
+        <p className="max-w-2xl">{t("Reelroom is independent and not affiliated with Letterboxd. Film artwork belongs to its owners. This product uses the TMDB API but is not endorsed or certified by TMDB.")}</p>
+      </footer>
+    </div>
+  );
+}
+
+export function Door({ href, title, text, art }: { href: "/year" | "/match"; title: Message; text: Message; art: string | null | undefined }) {
+  const t = useT();
+  return (
+    <Link href={href} className="group glass relative flex min-h-64 flex-col justify-end overflow-hidden rounded-4xl p-6 sm:p-8">
+      {art && <PosterImage src={art} title="" detail={960} className="absolute inset-0 aspect-auto size-full rounded-none opacity-70 transition-transform duration-700 group-hover:scale-105" />}
+      <span aria-hidden className="absolute inset-0 bg-linear-to-t from-black via-black/60 to-black/10" />
+      <span className="relative flex items-end justify-between gap-6">
+        <span>
+          <span className="display block text-2xl sm:text-3xl">{t(title)}</span>
+          <span className="mt-2 block max-w-sm text-quiet">{t(text)}</span>
+        </span>
+        <span aria-hidden className="flex size-13 shrink-0 items-center justify-center rounded-full bg-white text-black"><ArrowRight className="size-5" /></span>
+      </span>
+    </Link>
+  );
+}
