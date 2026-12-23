@@ -13,8 +13,8 @@ const ROUTES = [
   { href: "/year", label: "Recap", icon: CalendarDays },
 ] as const;
 
-/** Pages that need the whole screen bring their own way back, and the invite page has nowhere to go yet. */
-const WITHOUT_BAR = new Set(["/studio", "/s", "/invite"]);
+/** Pages that need the whole screen bring their own way back, and visitors without an invite have nowhere to go yet. */
+const WITHOUT_BAR = new Set(["/studio", "/s", "/invite", "/privacy"]);
 
 export function NavBar() {
   const pathname = usePathname();

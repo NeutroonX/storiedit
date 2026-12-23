@@ -1,5 +1,5 @@
 import { MAKER_CLICK } from "@/lib/maker";
-import type { OwnerReport } from "@/lib/owner";
+import type { Asked, OwnerReport } from "@/lib/owner";
 import { isAuto, nameOf, statusOf, type Invite, type Person } from "@/lib/server/invite/invites";
 import { readLog } from "@/lib/server/owner";
 import { asOwner } from "@/lib/server/owner-guard";
@@ -24,7 +24,7 @@ export function GET() {
       rows<{ path: string; data: Invite }>("records?select=path,data&path=like.codes/*&limit=1000"),
       rows<OwnerReport["totals"]>("week_totals"),
       rows<OwnerReport["errors"][number]>("events?select=id,at,name,page,detail,visit:visits(invite,country,city,app,device)&kind=eq.error&order=at.desc&limit=200"),
-      rows<OwnerReport["visits"][number]>("visits?select=*&order=started_at.desc&limit=100"),
+      rows<OwnerReport["visits"][number]>("visits?select=*&order=started_at.desc&limit=200"),
       rows<OwnerReport["diaries"][number]>("events?select=name,at,visit,by:visits(invite)&kind=eq.diary&order=at.desc&limit=1000"),
       rows<OwnerReport["clicks"][number]>(`events?select=at,visit,by:visits(invite)&kind=eq.action&name=eq.${encodeURIComponent(MAKER_CLICK)}&order=at.desc&limit=1000`),
       rows<OwnerReport["usage"][number]>("week_usage?kind=neq.diary&order=times.desc&limit=200"),
@@ -32,6 +32,9 @@ export function GET() {
     ]);
     const used = new Map<string, string>();
     for (const { data } of codes) if (data.usedAt && data.usedAt > (used.get(data.person) ?? "")) used.set(data.person, data.usedAt);
+    // The newest are enough: addresses are erased after a week.
+    const askedIn = people.map(({ data }) => data).filter((person) => person.askedIn).sort((a, b) => (b.waitingSince ?? b.joinedAt).localeCompare(a.waitingSince ?? a.joinedAt)).slice(0, 150).map((person) => person.askedIn);
+    const asked = new Map((askedIn.length ? await rows<Asked>(`visits?select=id,ip,country,city,device&id=in.(${askedIn.join(",")})`) : []).map((visit) => [visit.id, visit]));
     const report: OwnerReport = {
       connected: true,
       auto,
@@ -40,7 +43,7 @@ export function GET() {
       people: people
         .map(({ path, data }) => {
           const id = path.slice("people/".length, -".json".length);
-          return { id, invite: nameOf(id), email: data.email, joinedAt: data.joinedAt, sentAt: data.sentAt, usedAt: used.get(id) ?? null, status: statusOf(data) };
+          return { id, invite: nameOf(id), email: data.email, joinedAt: data.joinedAt, sentAt: data.sentAt, usedAt: used.get(id) ?? null, status: statusOf(data), asked: asked.get(data.askedIn ?? "") ?? null };
         })
         .sort((a, b) => b.joinedAt.localeCompare(a.joinedAt)),
       errors,

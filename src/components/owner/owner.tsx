@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Download, RefreshCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { cn } from "cn";
 import { Footer } from "@/components/app/footer";
@@ -12,8 +12,9 @@ import { ApiError, closeOwnerPage, fetchOwnerReport, openOwnerPage } from "@/lib
 import { download } from "@/lib/card/export";
 import { toCsv } from "@/lib/csv";
 import { MAKER } from "@/lib/maker";
-import { OWNER, type OwnerReport, type Visit } from "@/lib/owner";
+import { OWNER, type OwnerReport } from "@/lib/owner";
 import { explain } from "@/lib/words";
+import { device, place } from "./describe";
 import { Invites } from "./invites";
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : null);
@@ -67,8 +68,16 @@ function OwnerCode({ onOpen }: { onOpen: () => void }) {
 }
 
 function Report({ report, onChange }: { report: OwnerReport; onChange: () => Promise<unknown> }) {
+  const [turned, setPage] = useState(0);
+  const pages = Math.ceil(report.visits.length / PER_PAGE);
+  // The list can be shorter after loading again.
+  const page = Math.min(turned, Math.max(0, pages - 1));
   const emails = new Map(report.people.map((person) => [person.invite, person.email]));
   const name = (invite: string | null) => (invite === OWNER ? "You" : (emails.get(invite ?? "") ?? "Guest"));
+  const askers = new Map(report.people.flatMap((person) => (person.asked ? [[person.asked.id, person.email]] : [])));
+  /** An invited person by email, and someone still waiting by the email they asked with. */
+  const visitor = (visit: OwnerReport["visits"][number]) => (visit.invite ? name(visit.invite) : (askers.get(visit.id) ?? "Guest"));
+  const addressOf = (person: OwnerReport["people"][number]) => person.asked?.ip ?? report.visits.find((visit) => visit.invite === person.invite && visit.ip)?.ip ?? null;
   const diaries = usernames(report.diaries);
   const openedBy = (invite: string) => diaries.filter((diary) => diary.invites.has(invite)).map((diary) => `@${diary.name}`).join(", ");
   const clickers = whoClicked(report.clicks);
@@ -94,14 +103,14 @@ function Report({ report, onChange }: { report: OwnerReport; onChange: () => Pro
         action={
           <Button
             variant="glass"
-            onClick={() => download(new Blob([toCsv([["Email", "Letterboxd", "Asked", "Code sent", "Code used"], ...report.people.map((person) => [person.email, openedBy(person.invite), person.joinedAt, person.sentAt, person.usedAt])])], { type: "text/csv" }), "storied-it-people.csv")}
+            onClick={() => download(new Blob([toCsv([["Email", "Letterboxd", "IP address", "Asked", "Code sent", "Code used"], ...report.people.map((person) => [person.email, openedBy(person.invite), addressOf(person), person.joinedAt, person.sentAt, person.usedAt])])], { type: "text/csv" }), "storied-it-people.csv")}
           >
             <Download aria-hidden />
             Download
           </Button>
         }
       >
-        <Table head={["Email", "Letterboxd", "Asked", "Code sent", "Code used"]} rows={report.people.map((person) => [person.email, openedBy(person.invite) || "None yet", when(person.joinedAt), sentTo(person), when(person.usedAt) ?? "Not yet"])} />
+        <Table head={["Email", "Letterboxd", "IP address", "Asked", "Code sent", "Code used"]} rows={report.people.map((person) => [person.email, openedBy(person.invite) || "None yet", addressOf(person) ?? "Not kept", when(person.joinedAt), sentTo(person), when(person.usedAt) ?? "Not yet"])} />
       </Section>
 
       <Section title="Letterboxd usernames" empty={!diaries.length && "Nobody has opened a diary yet."}>
@@ -141,21 +150,21 @@ function Report({ report, onChange }: { report: OwnerReport; onChange: () => Pro
         </ul>
       </Section>
 
-      <Section title="Latest visits" empty={!report.visits.length && "No visits yet."}>
+      <Section title="Latest visits" empty={!report.visits.length && "No visits yet."} action={pages > 1 && <Pager page={page} pages={pages} onTurn={setPage} />}>
         <ul className="divide-y divide-border">
-          {report.visits.map((visit) => (
+          {report.visits.slice(page * PER_PAGE, (page + 1) * PER_PAGE).map((visit) => (
             <li key={visit.id} className="grid gap-x-8 gap-y-1 py-4 text-sm sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.6fr)_minmax(0,1.4fr)]">
               <div className="min-w-0 max-lg:sm:col-span-2">
-                <p className="text-base font-medium break-words">{openedIn.get(visit.id)?.join(", ") ?? "No diary opened"}</p>
-                <p className="mt-1 break-words text-quiet">{name(visit.invite)}, {when(visit.started_at)}</p>
+                <p className="text-base font-medium break-words">{visitor(visit)}</p>
+                <p className="mt-1 break-words text-quiet">{openedIn.get(visit.id)?.join(", ") ?? ((personal(visit.invite) && openedBy(visit.invite)) || "No Letterboxd name yet")}, {when(visit.started_at)}</p>
               </div>
               <div className="min-w-0">
                 <p className="break-words">{device(visit)}</p>
                 <p className="mt-1 text-quiet">{[visit.device.browser, visit.device.screen && `${visit.device.screen} screen`].filter(Boolean).join(", ")}</p>
               </div>
               <div className="min-w-0">
-                <p className="break-words">{place(visit)}</p>
-                <p className="mt-1 break-words text-quiet">{visit.ip ? `IP ${visit.ip}` : "IP erased"}, {visit.device.from ?? visit.device.campaign ? `from ${visit.device.from ?? visit.device.campaign}` : "came directly"}</p>
+                <p className="break-words">{visit.ip ? `IP ${visit.ip}` : "IP erased"}</p>
+                <p className="mt-1 break-words text-quiet">{place(visit)}, {visit.device.from ?? visit.device.campaign ? `from ${visit.device.from ?? visit.device.campaign}` : "came directly"}</p>
               </div>
             </li>
           ))}
@@ -180,6 +189,18 @@ function Report({ report, onChange }: { report: OwnerReport; onChange: () => Pro
   );
 }
 
+const PER_PAGE = 10;
+
+function Pager({ page, pages, onTurn }: { page: number; pages: number; onTurn: (page: number) => void }) {
+  return (
+    <div className="flex items-center gap-2">
+      <Button variant="glass" size="icon" aria-label="Newer visits" disabled={page === 0} onClick={() => onTurn(page - 1)}><ChevronLeft aria-hidden /></Button>
+      <span role="status" className="min-w-14 text-center text-sm text-quiet tabular-nums">{page + 1} of {pages}</span>
+      <Button variant="glass" size="icon" aria-label="Older visits" disabled={page === pages - 1} onClick={() => onTurn(page + 1)}><ChevronRight aria-hidden /></Button>
+    </div>
+  );
+}
+
 function SignOut({ onOut }: { onOut: () => Promise<unknown> }) {
   const out = useMutation({ mutationFn: closeOwnerPage, onSuccess: onOut });
   return (
@@ -193,9 +214,6 @@ function SignOut({ onOut }: { onOut: () => Promise<unknown> }) {
 
 const SPEED: Record<string, string> = { TTFB: "Server answers", FCP: "First thing appears", LCP: "Main picture appears", INP: "Reacts to a tap", CLS: "Layout movement (0 is still)", FID: "First tap" };
 
-/** The model where the browser gives one. Computers never do, and some phones keep it to themselves. */
-const device = ({ device: { system, model, touch } }: Visit) => `${model ?? (/^Android/.test(String(system)) ? "Phone or tablet" : touch ? "Computer with touch" : "Computer")}, ${system}`;
-const place = (visit: Visit | null) => [visit?.city, visit?.country].filter(Boolean).join(", ") || "Unknown place";
 
 function usernames(opened: OwnerReport["diaries"]) {
   const found = new Map<string, { name: string; last: string; visits: Set<string>; invites: Set<string> }>();

@@ -37,16 +37,18 @@ export function report(error: unknown, doing?: string): void {
   track("error", title, { stack: stack && scrub(stack).slice(0, 4000), while: doing });
 }
 
+/** Lets a request for an invite say which visit it came from. */
+export const visitId = () => (visit ??= crypto.randomUUID?.() ?? null);
+
 export function flush(closing = false): void {
   clearTimeout(timer);
   timer = undefined;
   if (!waiting.length || off) return;
-  visit ??= crypto.randomUUID?.() ?? null;
-  if (!visit) return;
+  if (!visitId()) return;
   const now = Date.now();
   const events = waiting.map(({ at, ...note }) => ({ ...note, ago: Math.min(86_400_000, Math.max(0, now - at)) }));
   waiting = [];
-  const body = JSON.stringify({ visit, device: known, events } satisfies Batch);
+  const body = JSON.stringify({ visit: visit!, device: known, events } satisfies Batch);
   if (closing) return void navigator.sendBeacon("/api/telemetry", body);
   fetch("/api/telemetry", { method: "POST", body, headers: { "content-type": "application/json" } })
     .then((answer) => (answer.ok ? answer.json() : null))

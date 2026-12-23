@@ -8,11 +8,8 @@ import { Input } from "@/components/ui/input";
 import { askInvite, enterCode } from "@/lib/api";
 import { explain, t } from "@/lib/words";
 
-/** The page they were on their way to, as long as it is on this site. */
-function destination(): string {
-  const to = URL.parse(new URLSearchParams(location.search).get("to") ?? "/", location.origin);
-  return to?.origin === location.origin ? to.pathname + to.search : "/";
-}
+/** Everyone starts at home, whatever they tried to open first. Only the owner goes on to the owner's page. */
+const destination = () => (new URLSearchParams(location.search).get("to") === "/owner" ? "/owner" : "/");
 
 const onHash = (changed: () => void) => {
   addEventListener("hashchange", changed);

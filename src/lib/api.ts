@@ -1,5 +1,6 @@
 import type { OwnerReport } from "@/lib/owner";
 import type { DiaryEntry, FilmDetails, Library } from "@/lib/film/types";
+import { visitId } from "@/lib/telemetry/track";
 import { filmFromTmdb, searchTmdb, type SearchHit } from "@/lib/tmdb";
 
 export class ApiError extends Error {
@@ -57,7 +58,7 @@ export async function searchFilms(query: string, signal?: AbortSignal): Promise<
 const send = <T>(method: "POST" | "DELETE", path: string, body: unknown) => get<T>(path, undefined, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 /** "listed" while the owner has yet to decide, or the site cannot send email: the code comes later. */
-export const askInvite = (email: string) => send<{ status: "sent" | "listed" }>("POST", "/api/invite/join", { email });
+export const askInvite = (email: string) => send<{ status: "sent" | "listed" }>("POST", "/api/invite/join", { email, visit: visitId() });
 export const enterCode = (code: string) => send<{ status: "in" }>("POST", "/api/invite/redeem", { code });
 
 export const openOwnerPage = (code: string) => send<{ status: "in" }>("POST", "/api/owner/session", { code });

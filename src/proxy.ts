@@ -59,7 +59,7 @@ const OPEN = new Set([
 ]);
 
 export function proxy(request: NextRequest) {
-  const { pathname, search } = request.nextUrl;
+  const { pathname } = request.nextUrl;
   if (PROBE.test(pathname)) return new Response(null, { status: 404 });
   const secret = gateSecret();
   const { state, who } = secret ? checkPass(secret, request.cookies.get(PASS)?.value) : { state: "good", who: null };
@@ -74,7 +74,7 @@ export function proxy(request: NextRequest) {
   if (state === "none" && !OPEN.has(pathname)) {
     if (pathname.startsWith("/api/")) return refuse("Enter your invite code to go on.", 401);
     const door = new URL("/invite", request.url);
-    if (pathname !== "/") door.searchParams.set("to", pathname + search);
+    if (pathname === "/owner") door.searchParams.set("to", pathname);
     return NextResponse.redirect(door);
   }
 

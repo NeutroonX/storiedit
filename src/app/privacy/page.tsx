@@ -11,7 +11,7 @@ const PARTS: { title: string; body: string[] }[] = [
   },
   {
     title: "When you ask for an invite",
-    body: ["We keep your email address, and when your code was sent and used. We use it to send your code, and to write to you if you run into a bug we are fixing. We never sell or share it."],
+    body: ["We keep your email address, when your code was sent and used, and the IP address, city and device you asked from. We use it to send your code, and to write to you if you run into a bug we are fixing. We never sell or share it."],
   },
   {
     title: "When you use the site",

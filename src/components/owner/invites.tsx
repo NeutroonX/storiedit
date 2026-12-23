@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { decideInvite, type InviteDecision } from "@/lib/api";
 import type { OwnerReport } from "@/lib/owner";
 import { explain } from "@/lib/words";
+import { device, place } from "./describe";
 
 type Person = OwnerReport["people"][number];
 
@@ -50,6 +51,7 @@ export function Invites({ report, onChange }: { report: OwnerReport; onChange: (
             <li key={person.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
               <div className="min-w-0">
                 <p className="font-medium break-all">{person.email}</p>
+                {person.asked && <p className="mt-1 text-sm">{person.asked.ip ? `IP ${person.asked.ip}` : "IP erased"}, {place(person.asked)}, {device(person.asked)}</p>}
                 <p className="mt-1 text-sm text-quiet">{person.sentAt ? "Used a code before and asks for another" : `Asked ${new Date(person.joinedAt).toLocaleString("en", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`}</p>
               </div>
               <div className="flex gap-2">

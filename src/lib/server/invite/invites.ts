@@ -10,6 +10,8 @@ export interface Person {
   /** Set while the owner has yet to decide, also for someone who used a code and asks for another. */
   waitingSince?: string | null;
   declinedAt?: string | null;
+  /** The visit they last asked from. Their address is kept there, and erased with it. */
+  askedIn?: string | null;
 }
 
 export interface Invite {
@@ -38,7 +40,7 @@ export const statusOf = (person: Person): "waiting" | "declined" | "sent" => (pe
  * were let in before and never used their code get a fresh one either way. While the owner decides, the answer is
  * always "listed", so that nobody can find out whose address is on the list. `send` is null without an email account.
  */
-export async function join(store: Store, email: string, send: Send | null, { auto = true, now = new Date() } = {}): Promise<"sent" | "listed"> {
+export async function join(store: Store, email: string, send: Send | null, { auto = true, now = new Date(), visit = null }: { auto?: boolean; now?: Date; visit?: string | null } = {}): Promise<"sent" | "listed"> {
   const id = digest(email);
   const known = await store.read<Person>(personAt(id));
   const before = known?.data;
@@ -48,21 +50,21 @@ export async function join(store: Store, email: string, send: Send | null, { aut
 
   const unused = !!before?.code && !isWaiting(before) && (await store.read<Invite>(inviteAt(before.code)))?.data.usedAt === null;
   if (send && (unused || auto) && (await underDailyLimit(store, now))) {
-    await deliver(store, id, email, known, send, now);
+    await deliver(store, id, email, known, send, now, visit);
     return answer;
   }
   if (!before || !isWaiting(before)) {
-    const person: Person = { email, joinedAt: before?.joinedAt ?? now.toISOString(), sentAt: before?.sentAt ?? null, code: before?.code ?? null, waitingSince: now.toISOString() };
+    const person: Person = { email, joinedAt: before?.joinedAt ?? now.toISOString(), sentAt: before?.sentAt ?? null, code: before?.code ?? null, waitingSince: now.toISOString(), askedIn: visit };
     await store.write(personAt(id), person, known?.tag);
   }
   return "listed";
 }
 
 /** Sends a new code, which ends the one before it. */
-async function deliver(store: Store, id: string, email: string, known: { data: Person; tag: string } | null, send: Send, now: Date): Promise<void> {
+async function deliver(store: Store, id: string, email: string, known: { data: Person; tag: string } | null, send: Send, now: Date, visit = known?.data.askedIn ?? null): Promise<void> {
   const code = newCode();
   const hash = hashCode(code);
-  const person: Person = { email, joinedAt: known?.data.joinedAt ?? now.toISOString(), sentAt: now.toISOString(), code: hash };
+  const person: Person = { email, joinedAt: known?.data.joinedAt ?? now.toISOString(), sentAt: now.toISOString(), code: hash, askedIn: visit };
   const tag = await store.write(personAt(id), person, known?.tag);
   // The same address was sent twice at once, and the other request is dealing with it.
   if (!tag) return;

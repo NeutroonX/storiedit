@@ -7,7 +7,7 @@ export interface OwnerReport {
   totals: { visits: number; people: number; errors: number };
   /** Codes go out by themselves, without the owner. */
   auto: boolean;
-  people: { id: string; invite: string; email: string; joinedAt: string; sentAt: string | null; usedAt: string | null; status: "waiting" | "declined" | "sent" }[];
+  people: { id: string; invite: string; email: string; joinedAt: string; sentAt: string | null; usedAt: string | null; status: "waiting" | "declined" | "sent"; asked: Asked | null }[];
   signIns: SignIn[];
   errors: { id: number; at: string; name: string; page: string | null; detail: { stack?: string; while?: string } | null; visit: Visit | null }[];
   visits: (Visit & { id: string; started_at: string; seen_at: string; ip: string | null; region: string | null })[];
@@ -17,6 +17,9 @@ export interface OwnerReport {
   usage: { kind: "page" | "action"; name: string; times: number; visits: number }[];
   speed: { name: string; samples: number; value: number }[];
 }
+
+/** The visit in which someone asked for an invite. */
+export type Asked = Pick<Visit, "country" | "city" | "device"> & { id: string; ip: string | null };
 
 export interface SignIn {
   at: string;

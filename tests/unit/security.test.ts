@@ -79,6 +79,12 @@ describe("the door", () => {
     for (const path of ["/", "/film", "/diary", "/sw.js", "/icon.svg", "/manifest.webmanifest", "/api/diary/wp_admin"]) expect(ask(path, { cookie: pass }), path).toBe(200);
   });
 
+  it("remembers only the owner's page for after the code", () => {
+    const door = (path: string) => proxy(new NextRequest(`https://site.test${path}`)).headers.get("location");
+    for (const path of ["/", "/year", "/diary?x=1", "/film?id=2"]) expect(door(path)).toBe("https://site.test/invite");
+    expect(door("/owner")).toBe("https://site.test/invite?to=%2Fowner");
+  });
+
   it("keeps strangers from every owner's address, and stops guessing and oversized requests", () => {
     for (const path of ["/api/owner", "/api/owner/session", "/api/owner/invites"]) expect(ask(path, { "x-forwarded-for": "9.9.9.9" }), path).toBe(401);
     const guess = () => ask("/api/owner/session", { method: "POST", cookie: pass, "x-forwarded-for": "1.1.1.1" });
