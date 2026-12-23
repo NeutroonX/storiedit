@@ -55,7 +55,7 @@ export function Landing({ films }: { films: FilmDetails[] }) {
                   <LiveCard key={template} subject={subject} tint={tint} template={template} className={cn("absolute inset-0 rounded-4xl shadow-2xl transition-transform duration-500", tilt)} />
                 ))}
               </div>
-              <ul aria-label={t("Choose a film")} className="relative mt-10 flex justify-center gap-3">
+              <ul aria-label={t("Choose a film")} className="relative mx-auto mt-10 flex max-w-56 flex-wrap justify-center gap-3 sm:max-w-none">
                 {films.map((item, i) => (
                   <li key={item.slug}>
                     <button type="button" aria-label={item.title} aria-pressed={i === index} onClick={() => setIndex(i)} className={cn("block w-11 overflow-hidden rounded-xl transition-[opacity,scale] duration-300", i === index ? "scale-115" : "opacity-55 hover:opacity-100")}>
