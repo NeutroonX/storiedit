@@ -1,14 +1,13 @@
 import { useState } from "react";
 import { cn } from "cn";
 import { PosterImage } from "@/components/app/poster-image";
-import { useT } from "@/hooks/use-t";
 import { BACKGROUND_IDS, BACKGROUNDS, COVER_IDS, COVERS, nameMade, readMade } from "@/lib/card/made/name";
-import type { Message } from "@/lib/i18n";
+import { t } from "@/lib/words";
 import { Field } from "./field";
 import { CLASSICS, Swatches } from "./swatches";
 
 interface Props {
-  label: Message;
+  label: string;
   /** The artwork in use, whether or not it was drawn here. */
   current: string | null;
   tints: string[];
@@ -43,7 +42,6 @@ function Choice({ name, src, active, onPick }: { name: string; src: string; acti
 
 /** Posters designed from a film's own stills, title and colours. */
 export function CoverPicker({ title, credit, pictures, ...props }: Props & { title: string; credit: string; pictures: string[] }) {
-  const t = useT();
   const { made, color, picker } = useColour(props);
   const [inside, setInside] = useState<string | null>(null);
   const picture = made?.picture ?? inside ?? pictures[0] ?? null;

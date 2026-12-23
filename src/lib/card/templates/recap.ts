@@ -1,18 +1,18 @@
-import { translateLoose, type Message } from "@/lib/i18n";
 import type { RecapStats, Tally } from "@/lib/film/stats";
 import type { MatchResult, SharedFilm } from "@/lib/film/match";
+import { t } from "@/lib/words";
 import type { Layer, Stage } from "../types";
 import { rail, wall } from "./set";
-import { backdrop, block, formatRating, handle, isWide, names as joinNames, poster, say, small, stack, title } from "./parts";
+import { backdrop, block, formatRating, handle, isWide, names as joinNames, poster, small, stack, title } from "./parts";
 
 export interface RecapSlide {
   id: string;
-  name: Message;
+  name: string;
   build: (stage: Stage) => (Layer | null)[];
 }
 
-const count = (stage: Stage, n: number, digits = 0) => n.toLocaleString(stage.locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
-const films = (stage: Stage, n: number) => say(stage, n === 1 ? "{n} film" : "{n} films", { n: count(stage, n) });
+const count = (n: number, digits = 0) => n.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const films = (n: number) => t(n === 1 ? "{n} film" : "{n} films", { n: count(n) });
 
 function heading(stage: Stage, text: string) {
   const { safe } = stage;
@@ -70,8 +70,8 @@ function figure(stage: Stage, value: string, caption: string, notes: (string | n
 }
 
 function openingTitle(stage: Stage, { label, films: n }: RecapStats): string {
-  if (/^\d{4}$/.test(label)) return say(stage, "{films} in {year}", { films: films(stage, n), year: label });
-  return `${translateLoose(stage.locale, label)}: ${films(stage, n)}`;
+  if (/^\d{4}$/.test(label)) return t("{films} in {year}", { films: films(n), year: label });
+  return `${label}: ${films(n)}`;
 }
 
 /** Slides appear only when the diary holds enough to fill them. */
@@ -84,31 +84,31 @@ export function recapSlides(stats: RecapStats): RecapSlide[] {
       build: (stage) =>
         stats.top.some((film) => film.poster)
           ? wall(stage, { title: openingTitle(stage, stats), films: stats.top })
-          : figure(stage, count(stage, stats.films), say(stage, stats.films === 1 ? "film" : "films"), [translateLoose(stage.locale, stats.label)], art),
+          : figure(stage, count(stats.films), t(stats.films === 1 ? "film" : "films"), [stats.label], art),
     },
     {
       id: "watches",
       name: "Watches",
       build: (stage) =>
-        figure(stage, count(stage, stats.watches), say(stage, stats.watches === 1 ? "watch" : "watches"), [
-          stats.rewatches ? say(stage, stats.rewatches === 1 ? "{n} rewatch among them" : "{n} rewatches among them", { n: count(stage, stats.rewatches) }) : null,
-          stats.busiestDay && stats.watches > 6 ? say(stage, "{day} was the usual film night", { day: stats.busiestDay.name }) : null,
-          stats.longestStreak > 2 ? say(stage, "Longest run: {n} days in a row", { n: stats.longestStreak }) : null,
+        figure(stage, count(stats.watches), t(stats.watches === 1 ? "watch" : "watches"), [
+          stats.rewatches ? t(stats.rewatches === 1 ? "{n} rewatch among them" : "{n} rewatches among them", { n: count(stats.rewatches) }) : null,
+          stats.busiestDay && stats.watches > 6 ? t("{day} was the usual film night", { day: stats.busiestDay.name }) : null,
+          stats.longestStreak > 2 ? t("Longest run: {n} days in a row", { n: stats.longestStreak }) : null,
         ], art),
     },
     stats.minutes >= 60 && {
       id: "hours",
       name: "Hours",
       build: (stage) =>
-        figure(stage, count(stage, Math.round(stats.minutes / 60)), say(stage, "hours watching"), [
-          stats.detailed < stats.watches ? say(stage, "Counted from {known} of {total} watches", { known: count(stage, stats.detailed), total: count(stage, stats.watches) }) : null,
+        figure(stage, count(Math.round(stats.minutes / 60)), t("hours watching"), [
+          stats.detailed < stats.watches ? t("Counted from {known} of {total} watches", { known: count(stats.detailed), total: count(stats.watches) }) : null,
         ], stats.top[1]?.poster ?? art),
     },
     stats.average !== null && {
       id: "ratings",
       name: "Ratings",
       build: (stage) => {
-        const top = heading(stage, say(stage, "{n} on average", { n: count(stage, stats.average!, 1) }));
+        const top = heading(stage, t("{n} on average", { n: count(stats.average!, 1) }));
         const bars = stats.ratings.map((n, i) => ({ label: formatRating((i + 1) / 2), count: n }));
         return [top, ...columns(stage, bars, top.box.y + top.box.h + 60, "rating"), handle(stage, { x: stage.safe.x, y: stage.safe.y + stage.safe.h - 40, w: stage.safe.w })];
       },
@@ -117,7 +117,7 @@ export function recapSlides(stats: RecapStats): RecapSlide[] {
       id: "months",
       name: "Months",
       build: (stage) => {
-        const top = heading(stage, say(stage, "Month by month"));
+        const top = heading(stage, t("Month by month"));
         return [top, ...columns(stage, stats.months, top.box.y + top.box.h + 60, "month"), handle(stage, { x: stage.safe.x, y: stage.safe.y + stage.safe.h - 40, w: stage.safe.w })];
       },
     },
@@ -127,18 +127,18 @@ export function recapSlides(stats: RecapStats): RecapSlide[] {
     stats.top.length > 2 && {
       id: "favourites",
       name: "Favourites",
-      build: (stage) => rail(stage, { title: say(stage, "Rated highest"), films: stats.top }),
+      build: (stage) => rail(stage, { title: t("Rated highest"), films: stats.top }),
     },
   ];
   return slides.filter((slide) => slide !== false);
 }
 
-function rankingSlide(id: string, name: Message, text: Message, rows: Tally[]): RecapSlide {
+function rankingSlide(id: string, name: string, text: string, rows: Tally[]): RecapSlide {
   return {
     id,
     name,
     build: (stage) => {
-      const top = heading(stage, say(stage, text));
+      const top = heading(stage, t(text));
       const { safe } = stage;
       return [
         top,
@@ -152,19 +152,19 @@ function rankingSlide(id: string, name: Message, text: Message, rows: Tally[]): 
 export function matchCard(stage: Stage, names: [string, string], result: MatchResult): (Layer | null)[] {
   const { safe, palette } = stage;
   const score = title(stage, `${result.score ?? 0}%`, { x: safe.x, y: safe.y, w: isWide(stage) ? safe.w * 0.55 : safe.w, h: safe.h * 0.36 }, { maxLines: 1, maxSize: 800, color: palette.tint, id: "score", label: "Score" });
-  const who = title(stage, joinNames(stage, names), { x: safe.x, y: score.box.y + score.box.h + 50, w: isWide(stage) ? safe.w * 0.55 : safe.w, h: safe.h * 0.14 }, { align: "stagger", maxLines: 2, maxSize: 130 });
+  const who = title(stage, joinNames(names), { x: safe.x, y: score.box.y + score.box.h + 50, w: isWide(stage) ? safe.w * 0.55 : safe.w, h: safe.h * 0.14 }, { align: "stagger", maxLines: 2, maxSize: 130 });
   const top = who.box.y + who.box.h + 36;
-  const row = (id: string, text: Message, pairs: SharedFilm[], y: number, h: number) => {
+  const row = (id: string, text: string, pairs: SharedFilm[], y: number, h: number) => {
     const films = pairs.filter((pair) => pair.film.poster).slice(0, 4);
     if (!films.length) return [];
     const w = Math.min((h - 100) / 1.5, (safe.w - 54) / 4);
     return [
-      small(stage, `${id}-title`, "Heading", say(stage, text), { x: safe.x, y, w: safe.w }, { strong: true, size: 36 }),
+      small(stage, `${id}-title`, "Heading", t(text), { x: safe.x, y, w: safe.w }, { strong: true, size: 36 }),
       ...films.flatMap((pair, i) => {
         const x = safe.x + i * (w + 18);
         return [
           poster(pair.film.poster, { x, y: y + 60, w, h: w * 1.5 }, { id: `${id}-${i}`, radius: 12 }),
-          small(stage, `${id}-ratings-${i}`, "Ratings", joinNames(stage, [formatRating(pair.a!), formatRating(pair.b!)]), { x, y: y + 66 + w * 1.5, w }, { size: 28, color: palette.dim }),
+          small(stage, `${id}-ratings-${i}`, "Ratings", joinNames([formatRating(pair.a!), formatRating(pair.b!)]), { x, y: y + 66 + w * 1.5, w }, { size: 28, color: palette.dim }),
         ];
       }),
     ];
@@ -176,7 +176,7 @@ export function matchCard(stage: Stage, names: [string, string], result: MatchRe
     backdrop(art, { x: 0, y: 0, w: stage.w, h: stage.h }, "tinted", { dim: 0.6, fades: [{ edge: "bottom", reach: 0.75, solid: 0.3 }] }),
     score,
     who,
-    small(stage, "basis", "Basis", say(stage, "From {n} films you both rated", { n: result.ratedTogether }), { x: safe.x, y: top, w: safe.w }, { color: palette.dim, size: 34 }),
+    small(stage, "basis", "Basis", t("From {n} films you both rated", { n: result.ratedTogether }), { x: safe.x, y: top, w: safe.w }, { color: palette.dim, size: 34 }),
     ...row("agree", "You agree on", result.agree, start, half),
     ...row("clash", "You argue about", result.clash, start + half, half),
   ];

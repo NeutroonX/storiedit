@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Locale } from "@/lib/i18n";
 
 /** Colours of the room around the films. `black` is the site's own look and `film` follows whichever film is in view. Values live in globals.css. */
 export const THEMES = {
@@ -13,24 +12,18 @@ export const THEMES = {
 export type ThemeId = keyof typeof THEMES;
 
 interface Settings {
-  locale: Locale;
   theme: ThemeId;
   /** The name signed on cards, or null for the diary's own. */
   handle: string | null;
-  setLocale: (locale: Locale) => void;
   setTheme: (theme: ThemeId) => void;
   setHandle: (handle: string | null) => void;
 }
 
-const preferred = (): Locale => (navigator.language.toLowerCase().startsWith("id") ? "id" : "en");
-
 export const useSettings = create<Settings>()(
   persist(
     (set) => ({
-      locale: "en",
       theme: "black",
       handle: null,
-      setLocale: (locale) => set({ locale }),
       setTheme: (theme) => set({ theme }),
       setHandle: (handle) => set({ handle }),
     }),
@@ -39,10 +32,9 @@ export const useSettings = create<Settings>()(
       version: 1,
       // Everyone starts from black once, whatever they had when the site itself was coloured.
       migrate: (saved) => ({ ...(saved as Settings), theme: "black" as const }),
-      partialize: ({ locale, theme, handle }) => ({ locale, theme, handle }),
-      // Pages are prerendered in English; the reader's choices are applied once they load.
+      partialize: ({ theme, handle }) => ({ theme, handle }),
+      // Pages are prerendered; the reader's choices are applied once they load.
       skipHydration: true,
-      merge: (saved, state) => ({ ...state, locale: preferred(), ...(saved as Partial<Settings> | undefined) }),
     },
   ),
 );

@@ -1,12 +1,11 @@
 import { useId } from "react";
 import { Input } from "@/components/ui/input";
-import { useT } from "@/hooks/use-t";
 import { useLibrary } from "@/lib/store/library";
 import { useSettings } from "@/lib/store/settings";
+import { t } from "@/lib/words";
 
 /** Changes the name signed on cards, without touching the diary. */
 export function HandleField() {
-  const t = useT();
   const id = useId();
   const username = useLibrary((state) => state.library?.username) ?? "";
   const { handle, setHandle } = useSettings();

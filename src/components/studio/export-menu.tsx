@@ -4,15 +4,14 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Card } from "@/hooks/use-card";
-import { useT } from "@/hooks/use-t";
 import { canRecord, download, renderMp4, renderPng, shareOrSave } from "@/lib/card/export";
 import type { Edits } from "@/lib/card/types";
 import { holdsPhoto } from "@/lib/card/made/name";
 import { encodeCard } from "@/lib/card/share-link";
 import { excerpt } from "@/lib/film/excerpt";
 import { slugify } from "@/lib/film/slug";
-import type { Message } from "@/lib/i18n";
 import { useStudio, type Subject } from "@/lib/store/studio";
+import { explain, t } from "@/lib/words";
 
 interface Props {
   name: string;
@@ -23,7 +22,6 @@ interface Props {
 }
 
 export function ExportMenu({ name, subject, card, edits, disabled }: Props) {
-  const t = useT();
   const [progress, setProgress] = useState<number | null>(null);
   const recording = useRef<AbortController | null>(null);
   const design = useStudio((state) => state.design);
@@ -38,7 +36,7 @@ export function ExportMenu({ name, subject, card, edits, disabled }: Props) {
       await work();
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
-      toast.error(t.error(error));
+      toast.error(explain(error));
     }
   };
 
@@ -67,14 +65,13 @@ export function ExportMenu({ name, subject, card, edits, disabled }: Props) {
 
   const copyLink = async () => {
     const { details, tint, poster, still, logo } = card;
-    const { template, format, voice, show, rating, treatment, grade, frame, words, extras, ground } = design;
+    const { template, format, voice, show, rating, treatment, grade, frame, words, extras, ground, watermark } = design;
     const films = subject.kind === "film" ? [{ ...subject.entry, poster }] : card.films;
     if ([still, ...films.map((film) => film.poster)].some(holdsPhoto)) {
       throw new Error("A link cannot carry your own photo. Share the image instead.");
     }
     const code = encodeCard({
-      template, format, voice, tint, show, rating, treatment, grade, frame, words, extras, ground, logo, edits,
-      locale: t.locale,
+      template, format, voice, tint, show, rating, treatment, grade, frame, words, extras, ground, watermark, logo, edits,
       handle: card.handle,
       title: name,
       films: films.map((film) => ({ t: film.title, y: film.year, r: film.rating, p: film.poster })),
@@ -120,8 +117,7 @@ export function ExportMenu({ name, subject, card, edits, disabled }: Props) {
   );
 }
 
-function Action({ icon: Icon, label, onSelect }: { icon: LucideIcon; label: Message; onSelect: () => void }) {
-  const t = useT();
+function Action({ icon: Icon, label, onSelect }: { icon: LucideIcon; label: string; onSelect: () => void }) {
   return (
     <PopoverClose onClick={onSelect} className="flex min-h-13 w-full items-center gap-3.5 rounded-2xl px-3.5 text-left font-medium transition-colors hover:bg-raised">
       <Icon aria-hidden className="size-5" />

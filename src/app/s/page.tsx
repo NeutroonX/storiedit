@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Say } from "@/components/app/say";
 import { SharedCardView } from "@/components/shared/shared-card";
+import { MadeBy } from "@/components/app/made-by";
 import { Button } from "@/components/ui/button";
 import { decodeCard } from "@/lib/card/share-link";
 
@@ -33,6 +33,7 @@ export default function SharedPage(props: Props) {
       <Suspense fallback={<div aria-busy className="aspect-9/16 h-[76dvh] rounded-3xl bg-surface" />}>
         <Card {...props} />
       </Suspense>
+      <MadeBy className="text-sm text-quiet" />
     </main>
   );
 }
@@ -45,12 +46,12 @@ async function Card(props: Props) {
         <SharedCardView card={card} />
       ) : (
         <div className="text-center">
-          <h1 className="display text-5xl"><Say text="This link is broken" /></h1>
-          <p className="mt-4 text-quiet"><Say text="Part of it may have been cut off. Ask for it again." /></p>
+          <h1 className="display text-5xl">This link is broken</h1>
+          <p className="mt-4 text-quiet">Part of it may have been cut off. Ask for it again.</p>
         </div>
       )}
       <Button asChild size="lg">
-        <Link href="/"><Say text="Make your own" /></Link>
+        <Link href="/">Make your own</Link>
       </Button>
     </>
   );

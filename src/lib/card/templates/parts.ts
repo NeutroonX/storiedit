@@ -1,12 +1,10 @@
-import { translate, type Locale, type Message, type Values } from "@/lib/i18n";
 import type { DiaryEntry } from "@/lib/film/types";
+import { t } from "@/lib/words";
 import { headline, line, type Align } from "../text";
 import type { ArtLayer, Box, Crop, Face, Fade, FilmSubject, Layer, ShapeLayer, Stage, StarsLayer, TextLayer, Treatment } from "../types";
 
 export const isWide = (stage: Stage) => stage.w > stage.h;
 export const isTall = (stage: Stage) => stage.h / stage.w > 1.5;
-
-export const say = (stage: Stage, message: Message, values?: Values) => translate(stage.locale, message, values);
 
 /** Stories are read at arm's length, so their small print is set larger. */
 const print = (stage: Stage, size: number) => Math.round(size * (isTall(stage) ? 1.2 : 1));
@@ -73,7 +71,7 @@ export function block(id: string, box: Box, color: string, options: Partial<Shap
 export function stars(stage: Stage, rating: number | null, at: { x: number; y: number; w: number; size: number; align?: Align; color?: string }): StarsLayer | TextLayer | null {
   if (!stage.show.rating || rating === null) return null;
   if (stage.rating === "number") {
-    const text = say(stage, "{rating} out of 5", { rating: formatRating(rating) });
+    const text = t("{rating} out of 5", { rating: formatRating(rating) });
     return line(stage, text, at, { id: "stars", label: "Rating", size: at.size * 0.77, align: at.align, color: at.color ?? stage.palette.tint, face: stage.strong });
   }
   const outlined = stage.rating === "outlined";
@@ -103,36 +101,36 @@ export function formatRating(rating: number): string {
   return `${full || ""}${rating % 1 >= 0.5 ? "½" : ""}`;
 }
 
-export function formatDate(iso: string | null, locale: Locale, style: "short" | "long" = "short"): string | null {
+export function formatDate(iso: string | null, style: "short" | "long" = "short"): string | null {
   if (!iso) return null;
-  return new Intl.DateTimeFormat(locale, { day: "numeric", month: style, year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+  return new Intl.DateTimeFormat("en", { day: "numeric", month: style, year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 }
 
-export function formatRuntime(minutes: number, locale: Locale): string {
+export function formatRuntime(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return [hours && `${hours}${locale === "id" ? "j" : "h"}`, rest && `${rest}m`].filter(Boolean).join(" ");
+  return [hours && `${hours}h`, rest && `${rest}m`].filter(Boolean).join(" ");
 }
 
-export function names(stage: Stage, [a, b]: string[]): string {
-  return b ? say(stage, "{a} and {b}", { a, b }) : a;
+export function names([a, b]: string[]): string {
+  return b ? t("{a} and {b}", { a, b }) : a;
 }
 
 export function director(stage: Stage, { entry, details }: FilmSubject): string | null {
-  if (details?.directors.length) return names(stage, details.directors);
+  if (details?.directors.length) return names(details.directors);
   return entry.year ? String(entry.year) : null;
 }
 
 /** "2019, 2h 13m" */
-export function facts({ locale }: Stage, { entry, details }: FilmSubject): string | null {
-  return [entry.year, details?.runtime && formatRuntime(details.runtime, locale)].filter(Boolean).join(", ") || null;
+export function facts({ entry, details }: FilmSubject): string | null {
+  return [entry.year, details?.runtime && formatRuntime(details.runtime)].filter(Boolean).join(", ") || null;
 }
 
 export function watchedLine(stage: Stage, entry: DiaryEntry): string | null {
-  const date = stage.show.date ? formatDate(entry.watchedOn, stage.locale) : null;
+  const date = stage.show.date ? formatDate(entry.watchedOn) : null;
   const again = stage.show.rewatch && entry.rewatch;
-  if (date) return `${say(stage, again ? "Rewatched" : "Watched")} ${date}`;
-  return again ? say(stage, "Rewatch") : null;
+  if (date) return `${t(again ? "Rewatched" : "Watched")} ${date}`;
+  return again ? t("Rewatch") : null;
 }
 
 export function handle(stage: Stage, at: { x: number; y: number; w: number; align?: Align; color?: string; size?: number }) {
@@ -146,7 +144,7 @@ export function handle(stage: Stage, at: { x: number; y: number; w: number; alig
   });
 }
 
-export function small(stage: Stage, id: string, label: Message, text: string | null, at: { x: number; y: number; w: number }, options: { size?: number; align?: Align; color?: string; strong?: boolean } = {}) {
+export function small(stage: Stage, id: string, label: string, text: string | null, at: { x: number; y: number; w: number }, options: { size?: number; align?: Align; color?: string; strong?: boolean } = {}) {
   if (!text) return null;
   return line(stage, text, at, {
     id,
@@ -160,7 +158,7 @@ export function small(stage: Stage, id: string, label: Message, text: string | n
 
 interface TitleOptions {
   id?: string;
-  label?: Message;
+  label?: string;
   align?: Align;
   maxLines?: number;
   maxSize?: number;

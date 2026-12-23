@@ -85,7 +85,7 @@ describe("stats", () => {
   const year = periodsOf(entries, "2026-01-10").find((period) => period.label === "2025")!;
 
   it("counts one year without leaking into the next", () => {
-    const stats = recapOf(entries, year, new Map(), "en");
+    const stats = recapOf(entries, year, new Map());
     expect(stats).toMatchObject({ watches: 6, films: 6, rewatches: 1, longestStreak: 3, minutes: 0 });
     expect(stats.average).toBeCloseTo(26.5 / 6);
     expect(stats.ratings.reduce((a, b) => a + b)).toBe(6);
@@ -96,7 +96,7 @@ describe("stats", () => {
 
   it("reports how many watches the detailed figures cover", () => {
     const known = new Map([[filmKey(entries.find((film) => film.id.endsWith("a1"))!), details()]]);
-    expect(recapOf(entries, year, known, "en")).toMatchObject({ detailed: 1, minutes: 133, directors: [{ name: "Bong Joon Ho", count: 1 }] });
+    expect(recapOf(entries, year, known)).toMatchObject({ detailed: 1, minutes: 133, directors: [{ name: "Bong Joon Ho", count: 1 }] });
   });
 
   it("measures streaks across a month end and ignores double features", () => {

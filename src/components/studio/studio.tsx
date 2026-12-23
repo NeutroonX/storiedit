@@ -4,14 +4,16 @@ import { ChevronLeft, Clapperboard, ImageIcon, Layers, LayoutTemplate, Palette, 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { cn } from "cn";
+import { MadeBy } from "@/components/app/made-by";
 import { Button } from "@/components/ui/button";
 import { useCard } from "@/hooks/use-card";
 import { useSceneState } from "@/hooks/use-scene";
-import { useT } from "@/hooks/use-t";
 import { useRoom } from "@/hooks/use-tints";
 import type { Edits, Layer } from "@/lib/card/types";
+import { withWatermark } from "@/lib/card/style";
 import { isComplete } from "@/lib/card/art";
 import { editsKey, nameOf, useStudio, type Subject } from "@/lib/store/studio";
+import { t } from "@/lib/words";
 import { ArtPanel, type Slot } from "./art-panel";
 import { CardEditor } from "./card-editor";
 import { ColourPanel } from "./colour-panel";
@@ -50,7 +52,6 @@ export function Studio() {
 }
 
 function Workbench({ subject, onChange }: { subject: Subject; onChange: () => void }) {
-  const t = useT();
   const router = useRouter();
   const { design, past, future, undo, redo } = useStudio();
   const [tool, setTool] = useState<ToolId>("layout");
@@ -65,7 +66,8 @@ function Workbench({ subject, onChange }: { subject: Subject; onChange: () => vo
 
   const { template, format } = design;
   const { scene: base, loading, retry } = useSceneState(useCallback(() => compose(template, format, PREVIEW), [compose, template, format]));
-  const edits = design.edits[editsKey(design)] ?? NO_EDITS;
+  const own = design.edits[editsKey(design)] ?? NO_EDITS;
+  const edits = useMemo(() => withWatermark(own, design.watermark), [own, design.watermark]);
   const scene = useMemo(() => base && { ...base, edits }, [base, edits]);
   const layers = scene?.layers ?? [];
   const arriving = loading ? "loading" : scene && !isComplete(scene.layers, scene.art) ? "missing" : null;
@@ -148,6 +150,7 @@ function Workbench({ subject, onChange }: { subject: Subject; onChange: () => vo
               {tool === "layers" && <LayersPanel layers={layers} edits={edits} onSelect={select} />}
             </>
           )}
+          <MadeBy className="mt-8 text-center text-sm text-quiet" />
         </div>
         <div role="group" aria-label={t("Studio tools")} className="flex shrink-0 justify-between gap-1 border-t px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:order-1 lg:border-t-0 lg:border-b lg:px-3 lg:py-2.5">
           {TOOLS.map(({ id, label, icon: Icon }) => {

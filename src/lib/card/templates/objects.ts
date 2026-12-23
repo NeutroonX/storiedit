@@ -1,8 +1,9 @@
+import { t } from "@/lib/words";
 import type { FilmSubject, Layer, ShapeLayer, Stage } from "../types";
 import { line, passage } from "../text";
 import {
   backdrop, block, chips, director, facts, filmTitle, formatDate, formatRating, formatRuntime, handle, insetBox,
-  isTall, isWide, poster, say, small, stack, stars, title, turned, watchedLine,
+  isTall, isWide, poster, small, stack, stars, title, turned, watchedLine,
 } from "./parts";
 
 /** Layouts built as things a filmgoer would keep: a tape, a ticket stub's receipt, a strip of film. */
@@ -14,9 +15,9 @@ const PRINT = "#17140f";
 const SHELL = "#131316";
 
 const typed = (stage: Stage, weight = 700) => ({ ...stage.faceOf("typed"), weight });
-const runtime = (stage: Stage, { details }: FilmSubject) => (details?.runtime ? formatRuntime(details.runtime, stage.locale) : null);
+const runtime = ({ details }: FilmSubject) => (details?.runtime ? formatRuntime(details.runtime) : null);
 const chipFacts = (stage: Stage, film: FilmSubject) =>
-  stage.show.credits ? [film.entry.year ? String(film.entry.year) : null, runtime(stage, film), ...(film.details?.genres.slice(0, 2) ?? [])] : [];
+  stage.show.credits ? [film.entry.year ? String(film.entry.year) : null, runtime(film), ...(film.details?.genres.slice(0, 2) ?? [])] : [];
 
 /** A steady number for one film, so its bars and seat never change between the preview and the export. */
 function seedOf(text: string): number {
@@ -99,7 +100,7 @@ export const titleCard: FilmTemplate = (stage, film) => {
   const names = film.details?.directors.slice(0, 2).join(", ");
   const rows = stack(
     [
-      [small(stage, "director", "Director", stage.show.credits && names ? say(stage, "a film by {names}", { names }) : null, { ...middle, y: 0 }, { align: "center", size: 36 }), 0],
+      [small(stage, "director", "Director", stage.show.credits && names ? t("a film by {names}", { names }) : null, { ...middle, y: 0 }, { align: "center", size: 36 }), 0],
       [filmTitle(stage, film.entry.title, { ...middle, y: 0, h: stage.h * 0.26 }, { align: "center", maxLines: 3, maxSize: 240, color: stage.drawn ? palette.ink : palette.tint }), 40],
     ],
     { top: 0 },
@@ -212,7 +213,7 @@ export const slate: FilmTemplate = (stage, film) => {
     const w = inner.w / 2 - 24;
     return [
       block(`rule-${id}`, { x, y, w: column ? w + 24 : w + 24, h: 3 }, palette.ink, { alpha: 0.4, fixed: true, label: "Rule" }),
-      small(stage, `${id}-name`, name, say(stage, name), { x, y: y + 16, w }, { size: 24, color: palette.dim }),
+      small(stage, `${id}-name`, name, t(name), { x, y: y + 16, w }, { size: 24, color: palette.dim }),
       value ? line(stage, value, { x, y: y + (isTall(stage) ? 56 : 48), w }, { id, label: name, size: Math.min(46, rowH * 0.32), face: typed(stage) }) : null,
     ];
   };
@@ -221,11 +222,11 @@ export const slate: FilmTemplate = (stage, film) => {
     block("board", { ...board, y: board.y + clap, h: board.h - clap }, SHELL, { radius: 26, shadow: true, fixed: true, label: "Board" }),
     block("clap-low", { x: board.x, y: board.y + clap, w: board.w, h: clap * 0.82 }, SHELL, { slants: palette.ink, radius: 14, fixed: true, label: "Clapper" }),
     { ...block("clap-high", { x: board.x, y: board.y + clap * 0.06, w: board.w, h: clap * 0.82 }, SHELL, { slants: palette.ink, radius: 14, label: "Clapper" }), rotate: wide ? -2 : -4, fixed: true },
-    small(stage, "title-name", "Title", say(stage, "Title"), { x: inner.x, y: top, w: inner.w }, { size: 24, color: palette.dim }),
+    small(stage, "title-name", "Title", t("Title"), { x: inner.x, y: top, w: inner.w }, { size: 24, color: palette.dim }),
     filmTitle(stage, entry.title, { x: inner.x, y: top + 46, w: inner.w, h: titleH - 84 }, { maxLines: 2, maxSize: 190, color: palette.tint }),
     ...cell("director", "Director", stage.show.credits ? director(stage, film) : null, 0, 0),
-    ...cell("date", "Date", stage.show.date ? formatDate(entry.watchedOn, stage.locale) : null, 1, 0),
-    ...cell("score", "Rating", stage.show.rating && entry.rating !== null ? say(stage, "{rating} out of 5", { rating: formatRating(entry.rating) }) : null, 0, 1),
+    ...cell("date", "Date", stage.show.date ? formatDate(entry.watchedOn) : null, 1, 0),
+    ...cell("score", "Rating", stage.show.rating && entry.rating !== null ? t("{rating} out of 5", { rating: formatRating(entry.rating) }) : null, 0, 1),
     ...cell("take", "Take", stage.show.rewatch ? (entry.rewatch ? "2" : "1") : null, 1, 1),
     isTall(stage) ? handle(stage, { x: safe.x, y: safe.y + safe.h - 44, w: safe.w, align: "center", color: palette.ink }) : null,
   ];
@@ -255,7 +256,7 @@ export const tape: FilmTemplate = (stage, film) => {
     ...stack(
       [
         [filmTitle(stage, entry.title, { ...text, h: label.h * 0.34 }, { maxLines: 2, maxSize: 150, color: PRINT, onColour: true, face: hand }), 0],
-        [stage.show.credits || stage.show.date ? line(stage, [stage.show.credits ? facts(stage, film) : null, stage.show.date ? formatDate(entry.watchedOn, stage.locale) : null].filter(Boolean).join("  ") || " ", text, { id: "facts", label: "Year and length", size: 32, face: typed(stage), color: PRINT }) : null, 34],
+        [stage.show.credits || stage.show.date ? line(stage, [stage.show.credits ? facts(film) : null, stage.show.date ? formatDate(entry.watchedOn) : null].filter(Boolean).join("  ") || " ", text, { id: "facts", label: "Year and length", size: 32, face: typed(stage), color: PRINT }) : null, 34],
       ],
       { top: label.y + label.h * 0.13 },
     ),
@@ -289,10 +290,10 @@ export const receipt: FilmTemplate = (stage, film) => {
   const width = w - pad * 2;
   const size = isTall(stage) ? 32 : 26;
   const rows: [string, string | null][] = [
-    [say(stage, "Date"), stage.show.date ? formatDate(entry.watchedOn, stage.locale) : null],
-    [say(stage, "Length"), stage.show.credits ? runtime(stage, film) : null],
-    [say(stage, "Director"), stage.show.credits ? (film.details?.directors[0] ?? null) : null],
-    [say(stage, "Guest"), stage.show.handle && stage.handle ? `@${stage.handle}` : null],
+    [t("Date"), stage.show.date ? formatDate(entry.watchedOn) : null],
+    [t("Length"), stage.show.credits ? runtime(film) : null],
+    [t("Director"), stage.show.credits ? (film.details?.directors[0] ?? null) : null],
+    [t("Guest"), stage.show.handle && stage.handle ? `@${stage.handle}` : null],
   ];
   const listed = rows.filter((row): row is [string, string] => row[1] !== null);
   const pitch = size * 1.9;
@@ -317,7 +318,7 @@ export const receipt: FilmTemplate = (stage, film) => {
   return [
     backdrop(film.still ?? film.poster, full(stage), wide ? "plain" : "tinted", { dim: 0.15, crop: wide ? { x: 0.3 } : undefined }),
     block("paper", paper, PAPER, { shadow: true, radius: 6, fixed: true, label: "Paper" }),
-    line(stage, say(stage, "Admit one"), { x, y: paper.y + pad, w: width }, { id: "admit", label: "Heading", size, align: "center", face: typed(stage), color: PRINT }),
+    line(stage, t("Admit one"), { x, y: paper.y + pad, w: width }, { id: "admit", label: "Heading", size, align: "center", face: typed(stage), color: PRINT }),
     heading,
     ...listed.flatMap(([name, value], i) => {
       const y = list + i * pitch;
@@ -389,7 +390,7 @@ export const round: FilmTemplate = (stage, film) => {
       [
         [title(stage, entry.title, { ...text, h: wide ? safe.h * 0.42 : safe.h * (isTall(stage) ? 0.2 : 0.16) }, { maxLines: wide ? 4 : 3, maxSize: 210, color, face: stage.words.title?.voice ? undefined : { ...stage.strong, weight: 800 } }), 0],
         [stars(stage, entry.rating, { ...text, size: 44, color }), 32],
-        [small(stage, "facts", "Year and length", stage.show.credits ? [director(stage, film), runtime(stage, film)].filter(Boolean).join(", ") : null, text, { color }), 22],
+        [small(stage, "facts", "Year and length", stage.show.credits ? [director(stage, film), runtime(film)].filter(Boolean).join(", ") : null, text, { color }), 22],
         [small(stage, "date", "Date", watchedLine(stage, entry), text, { color }), 0],
         [handle(stage, { ...text, color }), 0],
       ],

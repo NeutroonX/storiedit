@@ -65,19 +65,23 @@ export function contrast(a: Rgb, b: Rgb): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** Black or white, whichever is easier to read on a colour. */
+export function readable(on: string): string {
+  const rgb = fromHex(on);
+  return contrast(rgb, [0, 0, 0]) >= contrast(rgb, [255, 255, 255]) ? "#000000" : "#ffffff";
+}
+
 export const NEUTRAL_TINT = "#d9d4c9";
 
 export function buildPalette(tint: string): Palette {
   const rgb = fromHex(tint);
   const { c, h } = rgbToOklch(rgb);
-  const black: Rgb = [0, 0, 0];
-  const white: Rgb = [255, 255, 255];
   return {
     ground: "#000000",
     ink: toHex(oklchToRgb({ l: 0.96, c: Math.min(0.02, c), h })),
     dim: toHex(oklchToRgb({ l: 0.72, c: Math.min(0.03, c), h })),
     tint,
-    onTint: contrast(rgb, black) >= contrast(rgb, white) ? "#000000" : "#ffffff",
+    onTint: readable(tint),
     shade: toHex(oklchToRgb({ l: 0.2, c: Math.min(0.1, c * 0.6), h: (h + 310) % 360 })),
   };
 }

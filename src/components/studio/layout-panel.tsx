@@ -5,18 +5,17 @@ import { SegmentedControl } from "@/components/segmented-control";
 import type { Card } from "@/hooks/use-card";
 import { useScene } from "@/hooks/use-scene";
 import { useSettled } from "@/hooks/use-settled";
-import { useT } from "@/hooks/use-t";
 import { useVisible } from "@/hooks/use-visible";
 import { FORMATS } from "@/lib/card/format";
 import { TEMPLATES, templateIds, type TemplateId } from "@/lib/card/templates";
 import type { FormatId } from "@/lib/card/types";
 import { kindsFor, useStudio, type Subject } from "@/lib/store/studio";
+import { t } from "@/lib/words";
 import { Field } from "./field";
 
 const THUMB = 400;
 
 export function LayoutPanel({ subject, compose }: { subject: Subject; compose: Card["compose"] }) {
-  const t = useT();
   const template = useStudio((state) => state.design.template);
   const format = useStudio((state) => state.design.format);
   const update = useStudio((state) => state.update);

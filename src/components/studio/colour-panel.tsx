@@ -3,16 +3,15 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { useT } from "@/hooks/use-t";
 import type { CardFrame } from "@/lib/card/types";
 import { useStudio } from "@/lib/store/studio";
+import { t } from "@/lib/words";
 import { Field, SliderField } from "./field";
 import { CLASSICS, Swatches } from "./swatches";
 
 const FIRST_FRAME: CardFrame = { width: 44, radius: 48, color: "#f1ece1" };
 
 export function ColourPanel({ tints }: { tints: string[] }) {
-  const t = useT();
   const { design, update, looks, saveLook, applyLook, removeLook } = useStudio();
   const [name, setName] = useState("");
   const id = useId();

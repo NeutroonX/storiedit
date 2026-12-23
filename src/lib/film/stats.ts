@@ -1,4 +1,3 @@
-import type { Locale } from "@/lib/i18n";
 import { filmKey, type DiaryEntry, type FilmDetails } from "./types";
 
 export interface Tally {
@@ -48,8 +47,8 @@ export function longestStreak(dates: string[]): number {
   return best;
 }
 
-function monthSpan(from: string, to: string, locale: Locale) {
-  const month = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
+function monthSpan(from: string, to: string) {
+  const month = new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" });
   const cursor = new Date(utc(`${from.slice(0, 7)}-01`));
   const end = to.slice(0, 7);
   const span: { key: string; label: string }[] = [];
@@ -77,8 +76,8 @@ export function periodsOf(entries: DiaryEntry[], today: string): Period[] {
   ];
 }
 
-export function recapOf(entries: DiaryEntry[], period: Period, details: ReadonlyMap<string, FilmDetails>, locale: Locale): RecapStats {
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" });
+export function recapOf(entries: DiaryEntry[], period: Period, details: ReadonlyMap<string, FilmDetails>): RecapStats {
+  const weekday = new Intl.DateTimeFormat("en", { weekday: "long", timeZone: "UTC" });
   const watched = entries.filter((entry) => entry.watchedOn && entry.watchedOn >= period.from && entry.watchedOn <= period.to);
   const rated = watched.flatMap((entry) => (entry.rating === null ? [] : [entry.rating]));
   const ratings = Array.from({ length: 10 }, (_, i) => rated.filter((rating) => rating === (i + 1) / 2).length);
@@ -105,7 +104,7 @@ export function recapOf(entries: DiaryEntry[], period: Period, details: Readonly
     rewatches: watched.filter((entry) => entry.rewatch).length,
     average: rated.length ? rated.reduce((sum, rating) => sum + rating, 0) / rated.length : null,
     ratings,
-    months: monthSpan(period.from, period.to, locale).map(({ key, label }) => ({ label, count: counts.get(key) ?? 0 })),
+    months: monthSpan(period.from, period.to).map(({ key, label }) => ({ label, count: counts.get(key) ?? 0 })),
     busiestDay: tally(watched.map((entry) => weekday.format(utc(entry.watchedOn!))))[0] ?? null,
     longestStreak: longestStreak(watched.map((entry) => entry.watchedOn!)),
     decades: tally(watched.flatMap((entry) => (entry.year ? [`${Math.floor(entry.year / 10) * 10}s`] : []))),

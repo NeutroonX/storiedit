@@ -2,16 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
-import { useT } from "@/hooks/use-t";
 import { previewArt } from "@/lib/card/art";
 import { gradeOf, LOOKS, relook, sameGrade, type Grade, type LookId } from "@/lib/engine/grade";
-import type { Message } from "@/lib/i18n";
 import { useStudio } from "@/lib/store/studio";
+import { t } from "@/lib/words";
 import { SliderField } from "./field";
 import { Swatches } from "./swatches";
 
 type Knob = Exclude<keyof Grade, "shadow" | "light">;
-const KNOBS: { key: Knob; label: Message; min: number }[] = [
+const KNOBS: { key: Knob; label: string; min: number }[] = [
   { key: "exposure", label: "Brightness", min: -100 },
   { key: "contrast", label: "Contrast", min: -100 },
   { key: "saturation", label: "Colour strength", min: -100 },
@@ -27,7 +26,6 @@ const KNOBS: { key: Knob; label: Message; min: number }[] = [
 
 /** How the card's main picture is developed. */
 export function LookPanel({ src, tints }: { src: string | null; tints: string[] }) {
-  const t = useT();
   const grade = useStudio((state) => state.design.grade);
   const current = useStudio((state) => state.design.look);
   const update = useStudio((state) => state.update);

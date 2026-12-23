@@ -43,7 +43,6 @@ const SharedCard = z.object({
   format: z.enum(["story", "portrait", "square", "wide"]),
   voice: Voice,
   tint: Hex,
-  locale: z.enum(["en", "id"]).default("en"),
   show: z.object({ rating: z.boolean(), date: z.boolean(), credits: z.boolean(), rewatch: z.boolean(), handle: z.boolean() }),
   handle: z.string().max(30).nullable(),
   title: z.string().max(200),
@@ -70,6 +69,8 @@ const SharedCard = z.object({
   logo: z.object({ src: Art.unwrap(), w: z.number().positive().max(4000), h: z.number().positive().max(4000) }).nullable().default(null),
   ground: Art.default(null),
   words: z.record(z.string().max(40), z.object({ text: z.string().max(1200).optional(), voice: Voice.optional() })).default({}),
+  /** Off for older links, which look as they did when they were sent. */
+  watermark: z.boolean().default(false),
   extras: z.array(z.object({ id: z.string().max(40), kind: z.enum(["text", "stamp"]) })).max(20).default([]),
   edits: z.record(
     z.string().max(40),

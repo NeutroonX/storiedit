@@ -1,4 +1,3 @@
-import type { Message } from "@/lib/i18n";
 import type { Box, Face, Stage, TextLayer, Typesetter } from "./types";
 
 export type Align = "left" | "center" | "right" | "stagger";
@@ -117,7 +116,7 @@ function worded(stage: Stage, id: string, text: string, face: Face) {
 
 interface TextOptions {
   id: string;
-  label: Message;
+  label: string;
   color?: string;
   align?: Align;
   face?: Face;

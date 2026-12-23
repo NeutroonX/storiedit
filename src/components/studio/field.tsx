@@ -1,9 +1,7 @@
 import { Slider } from "@/components/slider";
-import { useT } from "@/hooks/use-t";
-import type { Message } from "@/lib/i18n";
+import { t } from "@/lib/words";
 
-export function Field({ label, children }: { label: Message; children: React.ReactNode }) {
-  const t = useT();
+export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
       <p className="mb-2.5 text-sm text-quiet">{t(label)}</p>
@@ -13,7 +11,7 @@ export function Field({ label, children }: { label: Message; children: React.Rea
 }
 
 interface SliderFieldProps {
-  label: Message;
+  label: string;
   value: number;
   min: number;
   max: number;
@@ -23,7 +21,6 @@ interface SliderFieldProps {
 
 /** A slider with its name and value above it. */
 export function SliderField({ label, value, min, max, unit = "%", onChange }: SliderFieldProps) {
-  const t = useT();
   return (
     <div>
       <p className="mb-2 flex justify-between text-sm">

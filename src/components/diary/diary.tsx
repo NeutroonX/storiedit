@@ -7,19 +7,19 @@ import { useMemo, useState } from "react";
 import { cn } from "cn";
 import { Chip } from "@/components/app/chip";
 import { NoDiary } from "@/components/app/no-diary";
+import { Footer } from "@/components/app/footer";
 import { TopBar } from "@/components/app/top-bar";
 import { filmHref } from "@/components/home/diary-home";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useStart } from "@/hooks/use-start";
-import { useT } from "@/hooks/use-t";
 import { useRoom, useTints } from "@/hooks/use-tints";
 import { formatDate, formatRating } from "@/lib/card/templates/parts";
 import { ORDERS, SHELF_IDS, SHELVES, type OrderId, type ShelfId } from "@/lib/film/shelves";
 import type { DiaryEntry, Library } from "@/lib/film/types";
-import { translate, type Locale } from "@/lib/i18n";
 import { useLibrary } from "@/lib/store/library";
+import { t } from "@/lib/words";
 import { DiaryPoster } from "./diary-poster";
 
 const PAGE = 48;
@@ -33,7 +33,6 @@ export function Diary() {
 }
 
 function OpenDiary({ library }: { library: Library }) {
-  const t = useT();
   const start = useStart();
   const close = useLibrary((state) => state.close);
   const asked = useSearchParams().get("show");
@@ -112,7 +111,7 @@ function OpenDiary({ library }: { library: Library }) {
           <ul className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-4 lg:grid-cols-6">
             {shown.slice(0, limit).map((entry) => (
               <li key={entry.id} className="min-w-0 [content-visibility:auto] [contain-intrinsic-size:auto_18rem]">
-                <Tile entry={entry} order={picked && picked.findIndex((film) => film.id === entry.id)} onToggle={() => toggle(entry)} locale={t.locale} />
+                <Tile entry={entry} order={picked && picked.findIndex((film) => film.id === entry.id)} onToggle={() => toggle(entry)} />
               </li>
             ))}
           </ul>
@@ -126,6 +125,7 @@ function OpenDiary({ library }: { library: Library }) {
           </Button>
         )}
       </main>
+      <Footer />
 
       {picked && (
         <div className="fixed inset-x-0 bottom-26 z-40 flex justify-center px-5" role="status">
@@ -143,7 +143,7 @@ function OpenDiary({ library }: { library: Library }) {
 }
 
 /** Opens the film, or while picking a set, joins it. `order` is null unless picking. */
-function Tile({ entry, order, onToggle, locale }: { entry: DiaryEntry; order: number | null; onToggle: () => void; locale: Locale }) {
+function Tile({ entry, order, onToggle }: { entry: DiaryEntry; order: number | null; onToggle: () => void }) {
   const chosen = order !== null && order >= 0;
   const inside = (
     <>
@@ -152,7 +152,7 @@ function Tile({ entry, order, onToggle, locale }: { entry: DiaryEntry; order: nu
         {chosen && <span className="absolute top-2.5 right-2.5 flex size-8 items-center justify-center rounded-full bg-white text-sm font-bold text-black tabular-nums">{order + 1}</span>}
       </span>
       <span className="mt-3 block truncate font-semibold">{entry.title}</span>
-      <span className="block truncate text-sm text-quiet">{caption(entry, locale)}</span>
+      <span className="block truncate text-sm text-quiet">{caption(entry)}</span>
     </>
   );
   const frame = "group block w-full rounded-2xl text-left";
@@ -160,6 +160,6 @@ function Tile({ entry, order, onToggle, locale }: { entry: DiaryEntry; order: nu
   return <button type="button" aria-pressed={chosen} onClick={onToggle} className={frame}>{inside}</button>;
 }
 
-function caption(entry: DiaryEntry, locale: Locale): string {
-  return [entry.rating !== null && `★ ${formatRating(entry.rating)}`, formatDate(entry.watchedOn, locale)].filter(Boolean).join(", ") || translate(locale, "Not dated");
+function caption(entry: DiaryEntry): string {
+  return [entry.rating !== null && `★ ${formatRating(entry.rating)}`, formatDate(entry.watchedOn)].filter(Boolean).join(", ") || "Not dated";
 }

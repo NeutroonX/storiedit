@@ -1,12 +1,11 @@
 import { Plus } from "lucide-react";
 import { cn } from "cn";
-import { useT } from "@/hooks/use-t";
+import { t } from "@/lib/words";
 
 export const CLASSICS = ["#ffffff", "#000000", "#ff453a", "#ff9f0a", "#ffd60a", "#32d74b", "#64d2ff", "#ff5fa2"];
 
 /** Colours to pick from, and unless they are `fixed`, a way to any other. */
 export function Swatches({ colours, current, onPick, fixed }: { colours: string[]; current: string | null; onPick: (colour: string) => void; fixed?: boolean }) {
-  const t = useT();
   return (
     <div className="flex flex-wrap items-center gap-3">
       {[...new Set(colours)].map((colour) => (

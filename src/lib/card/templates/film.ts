@@ -1,9 +1,9 @@
-import type { Message } from "@/lib/i18n";
+import { t } from "@/lib/words";
 import { passage } from "../text";
 import type { FilmSubject, Layer, Stage } from "../types";
 import {
   backdrop, block, director, facts, formatDate, formatRating, formatRuntime, filmTitle, handle, insetBox, isTall, isWide,
-  names, poster, say, small, stack, stars, title, watchedLine,
+  names, poster, small, stack, stars, title, watchedLine,
 } from "./parts";
 
 type FilmTemplate = (stage: Stage, film: FilmSubject) => (Layer | null)[];
@@ -24,7 +24,7 @@ export const marquee: FilmTemplate = (stage, film) => {
   return [
     backdrop(film.still ?? film.poster, full(stage), "tinted", { dim: 0.32, fades: [{ edge: "bottom", reach: 0.52, solid: 0.12 }, { edge: "top", reach: 0.16 }] }),
     small(stage, "director", "Director", stage.show.credits ? director(stage, film) : null, { x: safe.x, y: safe.y, w: half }),
-    small(stage, "facts", "Year and length", stage.show.credits ? facts(stage, film) : null, { x: right, y: safe.y, w: half }, { align: "right" }),
+    small(stage, "facts", "Year and length", stage.show.credits ? facts(film) : null, { x: right, y: safe.y, w: half }, { align: "right" }),
     heading,
     block("rule", { x: safe.x, y: under, w: safe.w, h: 2 }, palette.tint, { grows: "right", label: "Rule" }),
     stars(stage, film.entry.rating, { x: safe.x, y: under + 44, w: safe.w, size: 58, color: palette.ink }),
@@ -55,7 +55,7 @@ export const nightfall: FilmTemplate = (stage, film) => {
         [small(stage, "director", "Director", stage.show.credits ? director(stage, film) : null, column, { align: "center", size: 40 }), 26],
         [stars(stage, entry.rating, { ...column, size: 54, align: "center" }), 64],
         [small(stage, "date", "Date", watchedLine(stage, entry), column, { align: "center" }), 44],
-        [small(stage, "facts", "Length", stage.show.credits && details?.runtime ? formatRuntime(details.runtime, stage.locale) : null, column, { align: "center", color: palette.dim }), 12],
+        [small(stage, "facts", "Length", stage.show.credits && details?.runtime ? formatRuntime(details.runtime) : null, column, { align: "center", color: palette.dim }), 12],
         [handle(stage, { ...column, align: "center" }), 12],
       ],
       { bottom: safe.y + safe.h },
@@ -72,7 +72,7 @@ export const portrait: FilmTemplate = (stage, film) => {
     ? { x: stage.w * 0.36, y: 0, w: stage.w * 0.64, h: stage.h }
     : { x: 0, y: 0, w: stage.w, h: stage.h * 0.68 };
   const measure = wide ? safe.w * 0.46 : safe.w * 0.86;
-  const words = details?.tagline ?? (stage.show.credits && details?.cast.length ? say(stage, "With {cast}", { cast: details.cast.slice(0, 3).join(", ") }) : null);
+  const words = details?.tagline ?? (stage.show.credits && details?.cast.length ? t("With {cast}", { cast: details.cast.slice(0, 3).join(", ") }) : null);
   return [
     backdrop(film.still ?? film.poster, art, "tinted", {
       fades: wide
@@ -96,7 +96,7 @@ export const portrait: FilmTemplate = (stage, film) => {
 export const oneSheet: FilmTemplate = (stage, film) => {
   const { safe } = stage;
   const wide = isWide(stage);
-  const posterH = wide ? safe.h : safe.h * (isTall(stage) ? 0.62 : 0.58);
+  const posterH = wide ? safe.h : safe.h * (isTall(stage) ? 0.62 : 0.52);
   const posterW = (posterH * 2) / 3;
   const text = wide ? { x: safe.x + posterW + 90, w: safe.w - posterW - 90 } : { x: safe.x, w: safe.w };
   const align = wide ? "left" : "center";
@@ -129,7 +129,7 @@ export const verdict: FilmTemplate = (stage, film) => {
   return [
     backdrop(film.still, full(stage), "tinted", { dim: 0.72, fades: [{ edge: "bottom", reach: 0.7, solid: 0.2 }] }),
     { ...figure, box: { ...figure.box, w: figureW } },
-    small(stage, "scale", "Scale", say(stage, "out of 5"), wide ? { x: safe.x + figureW + 40, y: figure.box.y + figure.box.h - 48, w: 300 } : { x: safe.x, y: figure.box.y + figure.box.h + 30, w: safe.w }, { size: 40, color: stage.drawn ? palette.ink : palette.tint }),
+    small(stage, "scale", "Scale", t("out of 5"), wide ? { x: safe.x + figureW + 40, y: figure.box.y + figure.box.h - 48, w: 300 } : { x: safe.x, y: figure.box.y + figure.box.h + 30, w: safe.w }, { size: 40, color: stage.drawn ? palette.ink : palette.tint }),
     poster(film.poster, { x: safe.x + safe.w - thumb, y: foot - thumb * 1.5, w: thumb, h: thumb * 1.5 }),
     ...stack(
       [
@@ -154,11 +154,11 @@ export const stub: FilmTemplate = (stage, film) => {
   const inner = insetBox(ticket, pad);
   const artH = ticket.h * 0.46;
   const tear = ticket.y + ticket.h * 0.8;
-  const cell = (id: string, label: Message, name: Message, value: string | null, column: number, y: number) => {
+  const cell = (id: string, label: string, name: string, value: string | null, column: number, y: number) => {
     if (!value) return [];
     const at = { x: inner.x + (inner.w / 2) * column, y, w: inner.w / 2 - 16 };
     return [
-      small(stage, `${id}-name`, label, say(stage, name), at, { size: 28, color: palette.onTint }),
+      small(stage, `${id}-name`, label, t(name), at, { size: 28, color: palette.onTint }),
       small(stage, id, label, value, { ...at, y: y + (isTall(stage) ? 40 : 34) }, { size: 34, strong: true, color: palette.onTint }),
     ];
   };
@@ -170,8 +170,8 @@ export const stub: FilmTemplate = (stage, film) => {
     block("ticket", ticket, palette.tint, { radius: 28, notch: { y: tear - ticket.y, r: 30 }, label: "Ticket" }),
     poster(film.still ?? film.poster, { x: inner.x, y: inner.y, w: inner.w, h: artH - pad + pad / 2 }, { radius: 10 }),
     heading,
-    ...cell("date", "Date", "Seen", stage.show.date ? formatDate(entry.watchedOn, stage.locale) : null, 0, row),
-    ...cell("runtime", "Length", "Length", stage.show.credits && details?.runtime ? formatRuntime(details.runtime, stage.locale) : null, 1, row),
+    ...cell("date", "Date", "Seen", stage.show.date ? formatDate(entry.watchedOn) : null, 0, row),
+    ...cell("runtime", "Length", "Length", stage.show.credits && details?.runtime ? formatRuntime(details.runtime) : null, 1, row),
     ...perforation(stage, inner, tear),
     stars(stage, entry.rating, { x: inner.x, y: tear + (ticket.y + ticket.h - tear) / 2 - 26, w: inner.w, size: 52, color: palette.onTint }),
     handle(stage, { x: inner.x + inner.w / 2, y: tear + (ticket.y + ticket.h - tear) / 2 - 20, w: inner.w / 2, align: "right", color: palette.onTint }),
@@ -218,8 +218,8 @@ export const billing: FilmTemplate = (stage, film) => {
   const { safe, palette } = stage;
   const { details, entry } = film;
   const credits = [
-    details?.directors.length ? say(stage, "a film by {names}", { names: names(stage, details.directors) }) : null,
-    details?.cast.length ? say(stage, "with {cast}", { cast: details.cast.slice(0, 5).join(", ") }) : null,
+    details?.directors.length ? t("a film by {names}", { names: names(details.directors) }) : null,
+    details?.cast.length ? t("with {cast}", { cast: details.cast.slice(0, 5).join(", ") }) : null,
   ].filter(Boolean).join(", ");
   const column = { x: safe.x, y: 0, w: safe.w };
   return [

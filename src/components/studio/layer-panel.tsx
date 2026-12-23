@@ -1,9 +1,9 @@
 import { BringToFront, EyeOff, ImageUp, RotateCcw, SendToBack, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useT } from "@/hooks/use-t";
 import { NO_EDIT } from "@/lib/card/paint";
 import type { Edits, Layer } from "@/lib/card/types";
 import { useStudio } from "@/lib/store/studio";
+import { t } from "@/lib/words";
 import { CropFields } from "./art-panel";
 import { Field, SliderField } from "./field";
 import { CLASSICS, Swatches } from "./swatches";
@@ -23,7 +23,6 @@ const shortTurn = (angle: number) => ((((angle + 180) % 360) + 360) % 360) - 180
 
 /** Everything that can be done to the selected layer. */
 export function LayerPanel({ layer, edits, tints, onClose, onChangePicture }: Props) {
-  const t = useT();
   const { editLayer, putBack, remove, setWording, update, design } = useStudio();
   const edit = edits[layer.id] ?? NO_EDIT;
   const wording = design.words[layer.id];

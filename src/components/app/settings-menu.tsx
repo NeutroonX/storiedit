@@ -1,23 +1,15 @@
 "use client";
 
 import { Check, Settings } from "lucide-react";
-import { SegmentedControl } from "@/components/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useT } from "@/hooks/use-t";
-import type { Locale } from "@/lib/i18n";
 import { MadeBy } from "./made-by";
 import { TmdbKeyForm } from "./tmdb-key";
 import { THEMES, useSettings, type ThemeId } from "@/lib/store/settings";
-
-const LANGUAGES = [
-  { value: "en", label: "English" },
-  { value: "id", label: "Indonesia" },
-];
+import { t } from "@/lib/words";
 
 export function SettingsMenu() {
-  const t = useT();
-  const { theme, setTheme, locale, setLocale } = useSettings();
+  const { theme, setTheme } = useSettings();
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -38,8 +30,6 @@ export function SettingsMenu() {
             </li>
           ))}
         </ul>
-        <p className="mt-4 mb-2 px-2 text-sm text-quiet">{t("Language")}</p>
-        <SegmentedControl block label={t("Language")} options={LANGUAGES} value={locale} onValueChange={(value) => setLocale(value as Locale)} />
         <p className="mt-5 mb-2 px-2 text-sm text-quiet">{t("Your TMDB key")}</p>
         <TmdbKeyForm />
         <MadeBy className="mt-5 border-t px-2 pt-4 text-sm text-quiet" />

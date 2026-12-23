@@ -1,10 +1,9 @@
-import type { Message } from "@/lib/i18n";
 import type { Box, FormatId } from "./types";
 
 interface Format {
   id: FormatId;
   name: string;
-  use: Message;
+  use: string;
   w: number;
   h: number;
   inset: { x: number; top: number; bottom: number };

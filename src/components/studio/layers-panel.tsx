@@ -1,17 +1,16 @@
 import { Eye, EyeOff, Stamp, Type } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
-import { useT } from "@/hooks/use-t";
 import { stacked } from "@/lib/card/paint";
 import type { Edits, Layer } from "@/lib/card/types";
 import { useStudio } from "@/lib/store/studio";
+import { t } from "@/lib/words";
 import { Field } from "./field";
 
 const wordsOf = (layer: Layer) => (layer.type === "text" ? layer.lines.map((line) => line.text).join(" ") : null);
 
 /** Everything on the card that can be moved, front to back, and things to add. */
 export function LayersPanel({ layers, edits, onSelect }: { layers: Layer[]; edits: Edits; onSelect: (id: string) => void }) {
-  const t = useT();
   const editLayer = useStudio((state) => state.editLayer);
   const resetEdits = useStudio((state) => state.resetEdits);
   const add = useStudio((state) => state.add);

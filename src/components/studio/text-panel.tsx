@@ -6,17 +6,16 @@ import { SegmentedControl } from "@/components/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { useT } from "@/hooks/use-t";
 import { TEMPLATES } from "@/lib/card/templates";
 import type { RatingStyle, Toggles } from "@/lib/card/types";
 import { VOICE_IDS, VOICES, type VoiceId } from "@/lib/card/voices";
 import { excerpt } from "@/lib/film/excerpt";
 import type { FilmDetails } from "@/lib/film/types";
-import type { Message } from "@/lib/i18n";
 import { useStudio, type Subject } from "@/lib/store/studio";
+import { t } from "@/lib/words";
 import { Field } from "./field";
 
-const DETAILS: { key: keyof Toggles; label: Message }[] = [
+const DETAILS: { key: keyof Toggles; label: string }[] = [
   { key: "rating", label: "Rating" },
   { key: "date", label: "Date watched" },
   { key: "credits", label: "Director and credits" },
@@ -25,7 +24,6 @@ const DETAILS: { key: keyof Toggles; label: Message }[] = [
 ];
 
 export function TextPanel({ subject, details }: { subject: Subject; details: FilmDetails | null }) {
-  const t = useT();
   const design = useStudio((state) => state.design);
   const update = useStudio((state) => state.update);
   const setWording = useStudio((state) => state.setWording);

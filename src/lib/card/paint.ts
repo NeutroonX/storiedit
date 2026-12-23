@@ -31,8 +31,11 @@ export function stacked(layers: Layer[], edits: Edits): Layer[] {
   if (first < 0) return layers;
   const ground = layers.slice(0, first);
   const rest = layers.slice(first);
-  const at = (depth: number) => rest.filter((layer) => (edits[layer.id]?.depth ?? 0) === depth);
-  return [...ground, ...at(-1), ...at(0), ...at(1)];
+  const at = (depth: number) => rest.filter((layer) => {
+    const own = edits[layer.id]?.depth ?? 0;
+    return (layer.overFrame && own >= 0 ? 2 : own) === depth;
+  });
+  return [...ground, ...at(-1), ...at(0), ...at(1), ...at(2)];
 }
 
 /** Topmost movable layer under a point, in card units. */
@@ -79,8 +82,14 @@ export function paint(ctx: Ctx, { stage, layers, art, edits, frame }: Scene, tim
   const moving = layers.filter((layer) => !layer.fixed).length;
   const stagger = Math.min(0.12, 1.8 / Math.max(1, moving));
   let turn = 0;
+  /** The frame covers every layer before this one. */
+  const above = order.at(-1)?.overFrame ? order.length - 1 : order.length;
+  const drawBorder = () => {
+    if (frame && (!part || (part.side === "under" && cut >= above) || (part.side === "over" && cut < above))) drawFrame(ctx, stage, frame);
+  };
 
   order.forEach((layer, i) => {
+    if (i === above) drawBorder();
     if (part && !(part.side === "alone" ? i === cut : part.side === "under" ? i < cut : i > cut)) return;
     const edit = edits[layer.id] ?? NO_EDIT;
     const start = layer.fixed ? 0 : 0.25 + turn++ * stagger;
@@ -109,7 +118,7 @@ export function paint(ctx: Ctx, { stage, layers, art, edits, frame }: Scene, tim
     }
     ctx.restore();
   });
-  if (frame && (!part || part.side === "over")) drawFrame(ctx, stage, frame);
+  if (above === order.length) drawBorder();
 }
 
 function drawFrame(ctx: Ctx, { w, h }: Stage, { width, radius, color }: CardFrame) {
@@ -221,6 +230,11 @@ function drawFade(ctx: Ctx, { x, y, w, h }: Box, { edge, reach, solid = 0 }: Fad
 function drawText(ctx: Ctx, layer: TextLayer) {
   ctx.font = fontString(layer.face, layer.size);
   ctx.fillStyle = layer.color;
+  ctx.globalAlpha *= layer.alpha ?? 1;
+  if (layer.shadow) {
+    ctx.shadowColor = "rgba(0,0,0,0.7)";
+    ctx.shadowBlur = layer.size * 0.4 * Math.abs(ctx.getTransform().a);
+  }
   ctx.textBaseline = "alphabetic";
   if (canTrack()) ctx.letterSpacing = `${layer.tracking * layer.size}px`;
   layer.lines.forEach((line, i) => ctx.fillText(line.text, layer.box.x + line.x, layer.box.y + layer.baseline + i * layer.leading));

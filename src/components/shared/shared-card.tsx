@@ -4,13 +4,13 @@ import { useCallback, useState } from "react";
 import { CardCanvas } from "@/components/app/card-canvas";
 import { useInteractionReducedMotion } from "@/components/ui-interaction-motion";
 import { useScene } from "@/hooks/use-scene";
-import { useT } from "@/hooks/use-t";
 import { useRoom } from "@/hooks/use-tints";
 import { composeScene } from "@/lib/card/scene";
 import type { SharedCard } from "@/lib/card/share-link";
 import { filmCard, isSetTemplate, setCard } from "@/lib/card/templates";
 import type { FilmSubject } from "@/lib/card/types";
 import { entryFromFilm } from "@/lib/film/entry";
+import { t } from "@/lib/words";
 
 function rebuild(card: SharedCard) {
   const films = card.films.map((film, i) => ({
@@ -46,7 +46,6 @@ function rebuild(card: SharedCard) {
 
 export function SharedCardView({ card }: { card: SharedCard }) {
   const [playing, setPlaying] = useState(true);
-  const t = useT();
   const reduced = useInteractionReducedMotion();
   useRoom(card.tint, card.films[0].p);
   const scene = useScene(

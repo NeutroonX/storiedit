@@ -4,16 +4,16 @@ import { buildPalette, contrast, fromHex, oklchToRgb, rgbToOklch } from "@/lib/c
 import { FORMATS, safeArea } from "@/lib/card/format";
 import { foundPicture, holdsPhoto, nameMade, readMade } from "@/lib/card/made/name";
 import { layerAt, stacked } from "@/lib/card/paint";
+import { watermark } from "@/lib/card/scene";
 import { decodeCard, encodeCard, type SharedCard } from "@/lib/card/share-link";
 import { filmCard, isSetTemplate, setCard, TEMPLATES, type TemplateId } from "@/lib/card/templates";
 import { matchCard, recapSlides } from "@/lib/card/templates/recap";
 import { balance, fitPassage } from "@/lib/card/text";
-import { PLAIN } from "@/lib/card/style";
+import { PLAIN, WATERMARK, withWatermark } from "@/lib/card/style";
 import type { FormatId, Layer, Logo, RatingStyle, Stage, Typesetter } from "@/lib/card/types";
 import { VOICES, type VoiceId } from "@/lib/card/voices";
 import { findLook, gradeOf, isNeutral, LOOKS, NEUTRAL, relook, toSettings, type LookId } from "@/lib/engine/grade";
 import { compareTaste } from "@/lib/film/match";
-import type { Locale } from "@/lib/i18n";
 import { recapOf } from "@/lib/film/stats";
 import { filmKey } from "@/lib/film/types";
 import { details, entry } from "../fixtures";
@@ -21,10 +21,10 @@ import { details, entry } from "../fixtures";
 /** Fixed-width type: every character is half its size wide. */
 const type: Typesetter = { width: (text, _face, size) => text.length * size * 0.5, cap: () => 0.72 };
 
-function stage(format: FormatId, voice: VoiceId = "poster", locale: Locale = "en", rating: RatingStyle = "stars", logo: Logo | null = null): Stage {
+function stage(format: FormatId, voice: VoiceId = "poster", rating: RatingStyle = "stars", logo: Logo | null = null): Stage {
   const face = { family: "Test", weight: 700 };
   return {
-    w: FORMATS[format].w, h: FORMATS[format].h, format, locale, safe: safeArea(format), palette: buildPalette("#ff5a46"), type,
+    w: FORMATS[format].w, h: FORMATS[format].h, format, safe: safeArea(format), palette: buildPalette("#ff5a46"), type,
     head: VOICES[voice].caps ? { ...face, caps: true } : face, body: { ...face }, strong: { ...face }, faceOf: () => face, handle: "someone_long_nam",
     show: PLAIN.show, rating, logo, words: {}, drawn: false,
   };
@@ -82,12 +82,12 @@ function expectClear(layers: Layer[]) {
 describe("templates", () => {
   for (const template of Object.keys(TEMPLATES) as TemplateId[]) {
     it(`${template} keeps its text on the card in every shape`, () => {
-      for (const format of formats) for (const title of TITLES) for (const locale of ["en", "id"] as const) {
-        const on = stage(format, locale === "en" ? "poster" : "system", locale);
-        const layers = build(template, on, title);
+      for (const format of formats) for (const title of TITLES) for (const voice of ["poster", "system"] as const) {
+        const on = stage(format, voice);
+        const layers = [...build(template, on, title), watermark(on, null)];
         expectInside(layers, on);
         expectClear(layers);
-        expectClear(build(template, stage(format, "poster", locale, "outlined", { src: "x", w: 800, h: 310 }), title));
+        expectClear(build(template, stage(format, "poster", "outlined", { src: "x", w: 800, h: 310 }), title));
         expect(new Set(layers.map((layer) => layer.id)).size, `${template} repeats a layer id`).toBe(layers.length);
       }
     });
@@ -112,11 +112,11 @@ describe("templates", () => {
   it("keep recap slides and the match card inside every shape", () => {
     const films = Array.from({ length: 12 }, (_, i) => entry({ id: String(i), title: `Film number ${i}`, year: 1970 + i * 5, rating: ((i % 10) + 1) / 2, watchedOn: `2025-${String(i + 1).padStart(2, "0")}-10` }));
     const known = new Map(films.map((film, i) => [filmKey(film), details({ directors: [`Director ${i % 4}`], genres: [`Genre ${i % 4}`] })]));
-    const slides = recapSlides(recapOf(films, { label: "2025", from: "2025-01-01", to: "2025-12-31" }, known, "en"));
+    const slides = recapSlides(recapOf(films, { label: "2025", from: "2025-01-01", to: "2025-12-31" }, known));
     expect(slides.map((slide) => slide.id)).toEqual(["opening", "watches", "hours", "ratings", "months", "directors", "genres", "decades", "favourites"]);
     const match = compareTaste(films, films.map((film) => ({ ...film, rating: 3 })));
-    for (const format of formats) for (const locale of ["en", "id"] as const) {
-      const on = stage(format, "poster", locale);
+    for (const format of formats) for (const voice of ["poster", "system"] as const) {
+      const on = stage(format, voice);
       for (const slide of slides) expectInside(slide.build(on).filter((layer) => layer !== null), on);
       expectInside(matchCard(on, ["first_member_x", "second_member"], match).filter((layer) => layer !== null), on);
     }
@@ -198,11 +198,36 @@ describe("looks", () => {
   });
 });
 
+describe("the watermark", () => {
+  const frame = { width: 44, radius: 48, color: "#f1ece1" };
+  it("stays in the margin below the layout, or on the frame", () => {
+    for (const format of formats) {
+      const on = stage(format);
+      const { y, h } = watermark(on, null).box;
+      expect(y).toBeGreaterThanOrEqual(on.safe.y + on.safe.h);
+      expect(y + h).toBeLessThan(on.h);
+      const framed = watermark(on, frame);
+      expect(framed.box.y).toBeGreaterThan(on.h - frame.width);
+      expect(framed.color).toBe("#000000");
+    }
+  });
+  it("is drawn last, unless it was sent back", () => {
+    const layers = [...build("marquee", stage("story"), "Her"), watermark(stage("story"), null)];
+    expect(stacked(layers, { title: { dx: 0, dy: 0, scale: 1, depth: 1 } }).at(-1)?.id).toBe(WATERMARK);
+    expect(stacked(layers, { [WATERMARK]: { dx: 0, dy: 0, scale: 1, depth: -1 } }).at(-1)?.id).not.toBe(WATERMARK);
+  });
+  it("can be hidden without losing its other edits", () => {
+    const edits = { [WATERMARK]: { dx: 5, dy: 0, scale: 2 } };
+    expect(withWatermark(edits, true)).toBe(edits);
+    expect(withWatermark(edits, false)[WATERMARK]).toEqual({ dx: 5, dy: 0, scale: 2, hidden: true });
+  });
+});
+
 describe("share links", () => {
   const card: SharedCard = {
     ...PLAIN, extras: [{ id: "extra-1", kind: "stamp" }], words: { title: { text: "Amélie!", voice: "script" } }, grade: gradeOf("nitrate"),
     frame: { width: 40, radius: 30, color: "#ffffff" }, logo: { src: "https://images.metahub.space/logo/medium/tt1/img", w: 800, h: 310 },
-    template: "marquee", format: "story", tint: "#ff5a46", locale: "id", handle: "someone", title: "Amélie “2001” 中",
+    template: "marquee", format: "story", tint: "#ff5a46", handle: "someone", title: "Amélie “2001” 中",
     films: [{ t: "Amélie", y: 2001, r: 4.5, p: "https://a.ltrbxd.com/p.jpg" }],
     film: { still: null, quote: null, watchedOn: "2026-01-02", rewatch: false, directors: [], cast: [], genres: ["Romance"], runtime: 122, tagline: null },
     edits: { title: { dx: 10, dy: -4, scale: 1.2, rotate: -8, opacity: 0.5, color: "#ffffff", depth: 1 } },
@@ -211,10 +236,10 @@ describe("share links", () => {
   it("carry a card there and back", () => expect(decodeCard(encodeCard(card))).toEqual(card));
 
   it("still open when made before looks, frames and lettering existed", () => {
-    const { rating, treatment, grade, frame, logo, words, extras, ...old } = card;
-    void [rating, treatment, grade, frame, logo, words, extras];
+    const { rating, treatment, grade, frame, logo, words, extras, watermark: mark, ...old } = card;
+    void [rating, treatment, grade, frame, logo, words, extras, mark];
     const code = btoa(String.fromCharCode(...deflateSync(strToU8(JSON.stringify(old))))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    expect(decodeCard(code)).toMatchObject({ ...old, rating: "stars", grade: NEUTRAL, logo: null, words: {} });
+    expect(decodeCard(code)).toMatchObject({ ...old, rating: "stars", grade: NEUTRAL, logo: null, words: {}, watermark: false });
   });
 
   it("refuse art from other hosts", () => {

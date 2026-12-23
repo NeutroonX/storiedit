@@ -6,17 +6,16 @@ import { useMemo, useState } from "react";
 import { cn } from "cn";
 import { DiaryForm } from "@/components/app/diary-form";
 import { LiveCard } from "@/components/app/live-card";
-import { MadeBy } from "@/components/app/made-by";
+import { Footer } from "@/components/app/footer";
 import { PosterImage } from "@/components/app/poster-image";
 import { TopBar } from "@/components/app/top-bar";
-import { useT } from "@/hooks/use-t";
 import { useRoom, useTints } from "@/hooks/use-tints";
 import { TEMPLATES, templateIds, type FilmTemplateId } from "@/lib/card/templates";
 import { MAKER } from "@/lib/maker";
 import type { FilmSubject } from "@/lib/card/types";
 import { entryFromFilm } from "@/lib/film/entry";
 import type { FilmDetails } from "@/lib/film/types";
-import type { Message } from "@/lib/i18n";
+import { t } from "@/lib/words";
 
 /** Back to front, with the tilt of each card in the deck. */
 const DECK: { template: FilmTemplateId; tilt: string }[] = [
@@ -28,7 +27,6 @@ const SHOWN: FilmTemplateId[] = ["marquee", "instant", "slate", "strip", "receip
 const LAYOUTS = templateIds("film").length + templateIds("quote").length + templateIds("set").length;
 
 export function Landing({ films }: { films: FilmDetails[] }) {
-  const t = useT();
   const [index, setIndex] = useState(0);
   const film = films[index];
   const [tint] = useTints(film?.poster);
@@ -90,16 +88,12 @@ export function Landing({ films }: { films: FilmDetails[] }) {
           <Door href="/match" title="Two diaries, one score" text="See the films you both rated, where you agree, and which one to argue about." art={films[2]?.backdrop} />
         </section>
       </main>
-      <footer className="mx-auto mt-20 max-w-7xl px-5 text-sm text-quiet sm:px-8">
-        <MadeBy className="mb-3 text-base" />
-        <p className="max-w-2xl">{t("Storied IT is independent and not affiliated with Letterboxd. Film artwork belongs to its owners. This product uses the TMDB API but is not endorsed or certified by TMDB.")}</p>
-      </footer>
+      <Footer />
     </div>
   );
 }
 
-export function Door({ href, title, text, art }: { href: "/year" | "/match"; title: Message; text: Message; art: string | null | undefined }) {
-  const t = useT();
+export function Door({ href, title, text, art }: { href: "/year" | "/match"; title: string; text: string; art: string | null | undefined }) {
   return (
     <Link href={href} className="group glass relative flex min-h-64 flex-col justify-end overflow-hidden rounded-4xl p-6 sm:p-8">
       {art && <PosterImage src={art} title="" detail={960} className="absolute inset-0 aspect-auto size-full rounded-none opacity-70 transition-transform duration-700 group-hover:scale-105" />}

@@ -1,4 +1,3 @@
-import type { Locale, Message } from "@/lib/i18n";
 import type { DiaryEntry, FilmDetails } from "@/lib/film/types";
 import type { VoiceId } from "./voices";
 
@@ -50,10 +49,12 @@ export interface Crop {
 interface LayerBase {
   id: string;
   /** Name shown in the studio when the layer is selected. */
-  label: Message;
+  label: string;
   box: Box;
   /** Fixed layers belong to the ground and cannot be dragged. */
   fixed?: boolean;
+  /** Drawn after the card's frame, and so on top of it. */
+  overFrame?: boolean;
   /** Degrees, around the middle of the box. */
   rotate?: number;
 }
@@ -95,6 +96,10 @@ export interface TextLayer extends LayerBase {
   baseline: number;
   /** A rubber-stamp border around the words. */
   stamped?: boolean;
+  /** Opacity of the words. */
+  alpha?: number;
+  /** A soft shadow that keeps small words readable on any picture. */
+  shadow?: boolean;
 }
 
 export interface ShapeLayer extends LayerBase {
@@ -164,8 +169,6 @@ export interface Stage {
   w: number;
   h: number;
   format: FormatId;
-  /** Language of the words the layouts add themselves. */
-  locale: Locale;
   /** Area kept clear of the edges and of the apps' own story controls. */
   safe: Box;
   palette: Palette;

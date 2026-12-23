@@ -9,17 +9,18 @@ import { PosterImage } from "@/components/app/poster-image";
 import { Stars } from "@/components/app/stars";
 import { TitleArt } from "@/components/app/title-art";
 import { TmdbKeyPrompt } from "@/components/app/tmdb-key";
+import { Footer } from "@/components/app/footer";
 import { TopBar } from "@/components/app/top-bar";
 import { DiaryPoster } from "@/components/diary/diary-poster";
 import { Button } from "@/components/ui/button";
 import { useFilm } from "@/hooks/use-film";
 import { useStart } from "@/hooks/use-start";
-import { useT } from "@/hooks/use-t";
 import { useRoom, useTints } from "@/hooks/use-tints";
 import { formatDate, formatRuntime } from "@/lib/card/templates/parts";
 import { bestPoster } from "@/lib/film/entry";
 import { distinct, SHELVES, type ShelfId } from "@/lib/film/shelves";
 import type { DiaryEntry, Library } from "@/lib/film/types";
+import { t } from "@/lib/words";
 import { Door } from "./landing";
 
 const FEATURED = 7;
@@ -28,7 +29,6 @@ const ROWS: ShelfId[] = ["loved", "best", "reviews", "rewatches"];
 export const filmHref = (entry: DiaryEntry) => ({ pathname: "/film", query: { id: entry.id } }) as const;
 
 export function DiaryHome({ library }: { library: Library }) {
-  const t = useT();
   const start = useStart();
   const films = useMemo(() => distinct(library.entries), [library]);
   const featured = films.slice(0, FEATURED);
@@ -53,11 +53,11 @@ export function DiaryHome({ library }: { library: Library }) {
               <TitleArt title={entry.title} details={details} className="max-lg:max-h-20 max-lg:object-center" />
             </h1>
             <ul className="mt-5 flex flex-wrap gap-2 max-lg:justify-center">
-              {[entry.year, details?.runtime && formatRuntime(details.runtime, t.locale), ...(details?.genres.slice(0, 2) ?? [])].map((fact) => fact && <Fact key={fact}>{fact}</Fact>)}
+              {[entry.year, details?.runtime && formatRuntime(details.runtime), ...(details?.genres.slice(0, 2) ?? [])].map((fact) => fact && <Fact key={fact}>{fact}</Fact>)}
             </ul>
             <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-quiet max-lg:justify-center">
               <Stars rating={entry.rating} />
-              {entry.watchedOn && <span>{t("Watched {date}", { date: formatDate(entry.watchedOn, t.locale, "long")! })}</span>}
+              {entry.watchedOn && <span>{t("Watched {date}", { date: formatDate(entry.watchedOn, "long")! })}</span>}
             </p>
             <div className="mt-6 flex gap-2.5 max-lg:justify-center">
               <Button size="lg" className="max-lg:max-w-72 max-lg:flex-1" onClick={() => start({ kind: "film", entry })}>
@@ -89,13 +89,13 @@ export function DiaryHome({ library }: { library: Library }) {
           <Door href="/match" title="Two diaries, one score" text="See the films you both rated, where you agree, and which one to argue about." art={details?.backdrops.at(-1) ?? films[1]?.poster} />
         </section>
       </main>
+      <Footer />
     </div>
   );
 }
 
 /** Phone only: swipe through the latest films, neighbours peeking in from both sides. */
 function Carousel({ films, index, onIndex }: { films: DiaryEntry[]; index: number; onIndex: (index: number) => void }) {
-  const t = useT();
   const track = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const list = track.current;
@@ -130,7 +130,6 @@ function Carousel({ films, index, onIndex }: { films: DiaryEntry[]; index: numbe
 }
 
 function Row({ id, films }: { id: ShelfId; films: DiaryEntry[] }) {
-  const t = useT();
   if (films.length < 2) return null;
   return (
     <section className="mx-auto mt-12 max-w-7xl">

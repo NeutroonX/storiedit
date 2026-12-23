@@ -1,5 +1,6 @@
+import { t } from "@/lib/words";
 import type { Box, Layer, SetSubject, Stage } from "../types";
-import { backdrop, block, formatRating, handle, isTall, isWide, poster, say, small, title, turned } from "./parts";
+import { backdrop, block, formatRating, handle, isTall, isWide, poster, small, title, turned } from "./parts";
 
 type SetTemplate = (stage: Stage, set: SetSubject) => (Layer | null)[];
 
@@ -68,7 +69,7 @@ export const rail: SetTemplate = (stage, set) => {
       return [
         number,
         small(stage, `name-${i}`, "Film", film.title, { ...at, y: y + h / 2 - (roomy ? (isTall(stage) ? 58 : 50) : 22) }, { strong: true, size: roomy ? 38 : 32 }),
-        small(stage, `meta-${i}`, "Year and rating", roomy ? [film.year, stage.show.rating && film.rating !== null ? say(stage, "rated {rating}", { rating: formatRating(film.rating) }) : null].filter(Boolean).join(", ") : null, { ...at, y: y + h / 2 }, { size: 30, color: palette.dim }),
+        small(stage, `meta-${i}`, "Year and rating", roomy ? [film.year, stage.show.rating && film.rating !== null ? t("rated {rating}", { rating: formatRating(film.rating) }) : null].filter(Boolean).join(", ") : null, { ...at, y: y + h / 2 }, { size: 30, color: palette.dim }),
         poster(film.poster, { x: thumbX, y, w: thumbW + 24, h }, { id: `film-${i}`, radius: 18 }),
       ];
     }),

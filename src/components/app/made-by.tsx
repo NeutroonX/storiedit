@@ -1,8 +1,7 @@
-import { useT } from "@/hooks/use-t";
 import { MAKER } from "@/lib/maker";
+import { t } from "@/lib/words";
 
 export function MadeBy({ className }: { className?: string }) {
-  const t = useT();
   return (
     <p className={className}>
       {t("Made by")}{" "}

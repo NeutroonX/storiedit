@@ -5,14 +5,13 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useHandle } from "@/hooks/use-handle";
-import { useT } from "@/hooks/use-t";
 import { useLibrary } from "@/lib/store/library";
+import { t } from "@/lib/words";
 import { DiaryForm } from "./diary-form";
 import { HandleField } from "./handle-field";
 
 /** Whose diary is open. Pressing it switches to another username or signs cards differently. */
 export function AccountMenu() {
-  const t = useT();
   const handle = useHandle();
   const open = useLibrary((state) => state.library !== null);
   const [shown, setShown] = useState(false);

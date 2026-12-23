@@ -6,7 +6,6 @@ import { filmCard, isSetTemplate, setCard, type TemplateId } from "@/lib/card/te
 import type { FormatId } from "@/lib/card/types";
 import { excerpt } from "@/lib/film/excerpt";
 import type { DiaryEntry } from "@/lib/film/types";
-import { useSettings } from "@/lib/store/settings";
 import type { Design, Subject } from "@/lib/store/studio";
 import { filmQuery, useFilm } from "./use-film";
 import { useHandle } from "./use-handle";
@@ -29,7 +28,6 @@ export function useWithPosters(films: DiaryEntry[]): DiaryEntry[] {
 /** Everything the studio needs to draw a subject: its art, its colours and a composer per layout. */
 export function useCard(subject: Subject, design: Design) {
   const handle = useHandle();
-  const locale = useSettings((state) => state.locale);
   const entry = subject.kind === "film" ? subject.entry : null;
   const { data: details, isPending, isError } = useFilm(entry);
   const films = useWithPosters(subject.kind === "set" ? subject.films : NO_FILMS);
@@ -41,7 +39,7 @@ export function useCard(subject: Subject, design: Design) {
   const tint = design.tint ?? tints[0];
   const { data: logo = null } = useQuery({ queryKey: ["logo", design.logo], queryFn: () => measureLogo(design.logo!), enabled: design.logo !== null });
 
-  const { voice, show, rating, treatment, grade, frame, words, extras, ground } = design;
+  const { voice, show, rating, treatment, grade, frame, words, extras, ground, watermark } = design;
   const title = subject.kind === "set" ? subject.title : "";
 
   const build = useMemo(() => {
@@ -52,8 +50,8 @@ export function useCard(subject: Subject, design: Design) {
 
   const compose = useCallback(
     (template: TemplateId, format: FormatId, detail?: number) =>
-      composeScene({ voice, show, rating, treatment, grade, frame, words, extras, ground, tint, format, locale, logo, handle }, build(template), { detail }),
-    [voice, show, rating, treatment, grade, frame, words, extras, ground, tint, locale, logo, handle, build],
+      composeScene({ voice, show, rating, treatment, grade, frame, words, extras, ground, watermark, tint, format, logo, handle }, build(template), { detail }),
+    [voice, show, rating, treatment, grade, frame, words, extras, ground, watermark, tint, logo, handle, build],
   );
 
   return {

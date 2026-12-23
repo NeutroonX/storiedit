@@ -4,7 +4,7 @@ import { CalendarDays, Clapperboard, House, Users, WandSparkles } from "lucide-r
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "cn";
-import { useT } from "@/hooks/use-t";
+import { t } from "@/lib/words";
 
 const ROUTES = [
   { href: "/", label: "Home", icon: House },
@@ -18,7 +18,6 @@ const ROUTES = [
 const FULL_SCREEN = new Set(["/studio", "/s"]);
 
 export function NavBar() {
-  const t = useT();
   const pathname = usePathname();
   if (FULL_SCREEN.has(pathname)) return null;
 

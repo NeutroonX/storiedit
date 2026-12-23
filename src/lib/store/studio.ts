@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { NO_EDIT } from "@/lib/card/paint";
-import { PLAIN, type Style } from "@/lib/card/style";
+import { PLAIN, WATERMARK, type Style } from "@/lib/card/style";
 import { templateIds, type SubjectKind, type TemplateId } from "@/lib/card/templates";
 import type { Edits, Extra, FormatId, LayerEdit, Wording } from "@/lib/card/types";
 import { findLook, type LookId } from "@/lib/engine/grade";
@@ -20,7 +20,7 @@ export interface Look extends Pick<Style, "voice" | "show" | "rating" | "treatme
   look: LookId;
 }
 
-export interface Design extends Look, Pick<Style, "words" | "extras" | "ground"> {
+export interface Design extends Look, Pick<Style, "words" | "extras" | "ground" | "watermark"> {
   template: TemplateId;
   format: FormatId;
   /** Null uses the film's main picture. */
@@ -123,10 +123,12 @@ export const useStudio = create<StudioState>()(
           set({ subject, opened: get().opened + 1, past: [], future: [], design: { ...FRESH, template, ...wanted } });
         },
         update: change,
-        editLayer: (id, patch, merge) =>
-          setLayers((layers) => ({ ...layers, [id]: { ...(layers[id] ?? NO_EDIT), ...patch } }), merge && `${id}:${merge}`),
+        editLayer: (id, patch, merge) => {
+          if (id === WATERMARK && patch.hidden !== undefined) return change({ watermark: !patch.hidden });
+          setLayers((layers) => ({ ...layers, [id]: { ...(layers[id] ?? NO_EDIT), ...patch } }), merge && `${id}:${merge}`);
+        },
         putBack: (id) => setLayers((layers) => Object.fromEntries(Object.entries(layers).filter(([key]) => key !== id))),
-        resetEdits: () => setLayers(() => ({})),
+        resetEdits: () => change({ watermark: true, edits: { ...get().design.edits, [editsKey(get().design)]: {} } }),
         setWording: (id, patch) => {
           const { words } = get().design;
           change({ words: { ...words, [id]: { ...words[id], ...patch } } }, `words-${id}`);

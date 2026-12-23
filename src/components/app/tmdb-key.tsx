@@ -5,15 +5,14 @@ import { Loader2 } from "lucide-react";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useT } from "@/hooks/use-t";
 import { useTmdbKey } from "@/lib/store/tmdb-key";
 import { checkKey } from "@/lib/tmdb";
+import { explain, t } from "@/lib/words";
 
 const KEYS_PAGE = "https://www.themoviedb.org/settings/api";
 
 /** Adds, shows or removes the reader's own TMDB key. A saved key is never shown again in full. */
 export function TmdbKeyForm() {
-  const t = useT();
   const id = useId();
   const client = useQueryClient();
   const { key, refused, save, forget } = useTmdbKey();
@@ -52,7 +51,7 @@ export function TmdbKeyForm() {
     );
   }
 
-  const problem = adding.error ? t.error(adding.error) : refused ? t("TMDB no longer accepts your key. Add a new one.") : null;
+  const problem = adding.error ? explain(adding.error) : refused ? t("TMDB no longer accepts your key. Add a new one.") : null;
   return (
     <form
       onSubmit={(event) => {
@@ -88,7 +87,6 @@ export function TmdbKeyForm() {
 
 /** Asks for a key where one would help, until there is one. On the home page it can be put off. */
 export function TmdbKeyPrompt({ canPutOff = false, className }: { canPutOff?: boolean; className?: string }) {
-  const t = useT();
   const { key, refused, later, askLater } = useTmdbKey();
   if ((key && !refused) || (canPutOff && later)) return null;
   return (

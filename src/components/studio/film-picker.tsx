@@ -1,13 +1,13 @@
 "use client";
 
+import { Footer } from "@/components/app/footer";
 import { TopBar } from "@/components/app/top-bar";
 import { Button } from "@/components/ui/button";
-import { useT } from "@/hooks/use-t";
 import { useStudio } from "@/lib/store/studio";
+import { t } from "@/lib/words";
 import { FilmSearch } from "./film-search";
 
 export function FilmPicker({ onDone, canCancel }: { onDone: () => void; canCancel: boolean }) {
-  const t = useT();
   const start = useStudio((state) => state.start);
   return (
     <div className="min-h-dvh pb-16">
@@ -23,6 +23,7 @@ export function FilmPicker({ onDone, canCancel }: { onDone: () => void; canCance
           }}
         />
       </main>
+      <Footer />
     </div>
   );
 }

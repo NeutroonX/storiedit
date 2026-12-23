@@ -8,15 +8,14 @@ import { SegmentedControl } from "@/components/segmented-control";
 import { Button } from "@/components/ui/button";
 import type { Card } from "@/hooks/use-card";
 import { useFilm } from "@/hooks/use-film";
-import { useT } from "@/hooks/use-t";
 import type { Edits, Layer } from "@/lib/card/types";
 import type { DiaryEntry } from "@/lib/film/types";
-import type { Message } from "@/lib/i18n";
 import { isMade } from "@/lib/card/made/name";
 import { isLocal } from "@/lib/card/source";
 import { creditOf } from "@/lib/film/entry";
 import { isPhoto, savePhoto } from "@/lib/photos";
 import { useStudio, type Subject } from "@/lib/store/studio";
+import { explain, t } from "@/lib/words";
 import { Field, SliderField } from "./field";
 import { FilmSearch } from "./film-search";
 import { BackgroundPicker, CoverPicker } from "./made-picker";
@@ -34,7 +33,6 @@ interface Props {
 }
 
 export function ArtPanel({ subject, card, slot, onSlot, background, edits }: Props) {
-  const t = useT();
   const treatment = useStudio((state) => state.design.treatment);
   const update = useStudio((state) => state.update);
   const setFilmPoster = useStudio((state) => state.setFilmPoster);
@@ -60,16 +58,15 @@ export function ArtPanel({ subject, card, slot, onSlot, background, edits }: Pro
     },
     [set, film.id, behind, setFilmPoster, update],
   );
-  const { error: say } = t;
   const take = useCallback(
     async (picked: Blob) => {
       try {
         choose(await savePhoto(picked));
       } catch (error) {
-        toast.error(say(error));
+        toast.error(explain(error));
       }
     },
-    [choose, say],
+    [choose],
   );
 
   useEffect(() => {
@@ -198,7 +195,6 @@ export function ArtPanel({ subject, card, slot, onSlot, background, edits }: Pro
 }
 
 function Pictures({ label, sources, wide, current, onPick }: { label: "Posters" | "Stills"; sources: string[]; wide: boolean; current: string | null; onPick: (src: string) => void }) {
-  const t = useT();
   return (
     <Field label={label}>
       <ul className={cn("grid gap-3", wide ? "grid-cols-2" : "grid-cols-3")}>
@@ -214,8 +210,7 @@ function Pictures({ label, sources, wide, current, onPick }: { label: "Posters" 
   );
 }
 
-function SourceButton({ icon: Icon, label, onClick }: { icon: LucideIcon; label: Message; onClick: () => void }) {
-  const t = useT();
+function SourceButton({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void }) {
   return (
     <Button variant="glass" className="h-auto flex-col gap-1.5 rounded-2xl py-3.5" onClick={onClick}>
       <Icon aria-hidden />
@@ -225,7 +220,6 @@ function SourceButton({ icon: Icon, label, onClick }: { icon: LucideIcon; label:
 }
 
 function BackButton({ onClick }: { onClick: () => void }) {
-  const t = useT();
   return <Button variant="glass" size="icon" aria-label={t("Back to this film")} onClick={onClick}><ArrowLeft aria-hidden /></Button>;
 }
 

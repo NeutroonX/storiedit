@@ -1,10 +1,9 @@
 import { cn } from "cn";
 import { Star } from "lucide-react";
-import { useT } from "@/hooks/use-t";
 import { formatRating } from "@/lib/card/templates/parts";
+import { t } from "@/lib/words";
 
 export function Stars({ rating, className }: { rating: number | null; className?: string }) {
-  const t = useT();
   if (rating === null) return null;
   return (
     <span role="img" aria-label={t("{rating} out of 5", { rating: formatRating(rating) })} className={cn("flex gap-0.5 text-tint", className)}>

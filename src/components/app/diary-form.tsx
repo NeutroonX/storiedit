@@ -4,12 +4,11 @@ import { Loader2 } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useT } from "@/hooks/use-t";
 import { useOpenDiary } from "@/hooks/use-open-diary";
+import { explain, t } from "@/lib/words";
 
 /** `example` names a public diary to look around in, for visitors without one at hand. */
 export function DiaryForm({ onOpened, example }: { onOpened?: () => void; example?: string }) {
-  const t = useT();
   const [username, setUsername] = useState("");
   const file = useRef<HTMLInputElement>(null);
   const diary = useOpenDiary();
@@ -56,7 +55,7 @@ export function DiaryForm({ onOpened, example }: { onOpened?: () => void; exampl
         }}
       />
       {diary.isError ? (
-        <p id={errorId} role="alert" className="mt-3 text-sm text-destructive">{t.error(diary.error)}</p>
+        <p id={errorId} role="alert" className="mt-3 text-sm text-destructive">{explain(diary.error)}</p>
       ) : (
         <p className="mt-3 text-sm text-quiet">
           {t("The username shows recent films.")}{" "}

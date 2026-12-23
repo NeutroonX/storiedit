@@ -9,11 +9,11 @@ import { NoDiary } from "@/components/app/no-diary";
 import { PosterImage } from "@/components/app/poster-image";
 import { Stars } from "@/components/app/stars";
 import { TitleArt } from "@/components/app/title-art";
+import { Footer } from "@/components/app/footer";
 import { TopBar } from "@/components/app/top-bar";
 import { Button } from "@/components/ui/button";
 import { useFilm } from "@/hooks/use-film";
 import { useStart } from "@/hooks/use-start";
-import { useT } from "@/hooks/use-t";
 import { useRoom, useTints } from "@/hooks/use-tints";
 import { TEMPLATES, type FilmTemplateId } from "@/lib/card/templates";
 import { formatDate, formatRuntime } from "@/lib/card/templates/parts";
@@ -22,8 +22,8 @@ import { COVER_IDS, COVERS, nameMade } from "@/lib/card/made/name";
 import { bestPoster, creditOf } from "@/lib/film/entry";
 import { excerpt } from "@/lib/film/excerpt";
 import type { DiaryEntry } from "@/lib/film/types";
-import type { Message } from "@/lib/i18n";
 import { useLibrary } from "@/lib/store/library";
+import { t } from "@/lib/words";
 
 const STYLES: FilmTemplateId[] = ["framed", "glass", "titleCard", "tape", "strip", "instant", "oneSheet", "slate"];
 
@@ -37,7 +37,6 @@ export function Film() {
 }
 
 function FilmDetail({ entry }: { entry: DiaryEntry }) {
-  const t = useT();
   const start = useStart();
   const { data } = useFilm(entry);
   const details = data ?? null;
@@ -59,11 +58,11 @@ function FilmDetail({ entry }: { entry: DiaryEntry }) {
           <div className="min-w-0 flex-1">
             <h1><TitleArt title={entry.title} details={details} className="max-lg:max-h-28" /></h1>
             <ul className="mt-5 flex flex-wrap gap-2">
-              {[entry.year, details?.runtime && formatRuntime(details.runtime, t.locale), ...(details?.genres.slice(0, 3) ?? [])].map((fact) => fact && <Fact key={fact}>{fact}</Fact>)}
+              {[entry.year, details?.runtime && formatRuntime(details.runtime), ...(details?.genres.slice(0, 3) ?? [])].map((fact) => fact && <Fact key={fact}>{fact}</Fact>)}
             </ul>
             <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5">
               <Stars rating={entry.rating} />
-              {entry.watchedOn && <span>{t("Watched {date}", { date: formatDate(entry.watchedOn, t.locale, "long")! })}</span>}
+              {entry.watchedOn && <span>{t("Watched {date}", { date: formatDate(entry.watchedOn, "long")! })}</span>}
               {entry.rewatch && <span className="flex items-center gap-1.5 text-quiet"><RotateCcw aria-hidden className="size-4" />{t("Rewatch")}</span>}
               {entry.liked && <span className="flex items-center gap-1.5 text-quiet"><Heart aria-hidden className="size-4" fill="currentColor" />{t("Loved")}</span>}
             </p>
@@ -129,12 +128,12 @@ function FilmDetail({ entry }: { entry: DiaryEntry }) {
           </Section>
         )}
       </main>
+      <Footer />
     </div>
   );
 }
 
-function Section({ title, children }: { title: Message; children: React.ReactNode }) {
-  const t = useT();
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-12">
       <h2 className="mb-4 text-xl font-bold tracking-tight sm:text-2xl">{t(title)}</h2>
@@ -143,8 +142,7 @@ function Section({ title, children }: { title: Message; children: React.ReactNod
   );
 }
 
-function Names({ term, names }: { term: Message; names: string[] }) {
-  const t = useT();
+function Names({ term, names }: { term: string; names: string[] }) {
   return (
     <div>
       <dt className="text-sm text-quiet">{t(term)}</dt>
@@ -154,7 +152,6 @@ function Names({ term, names }: { term: Message; names: string[] }) {
 }
 
 function Pictures({ sources, name, wide, onPick }: { sources: string[]; name: string; wide?: boolean; onPick: (src: string) => void }) {
-  const t = useT();
   return (
     <ul className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 py-1 sm:-mx-8 sm:gap-4 sm:px-8">
       {sources.map((src, i) => (

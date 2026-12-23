@@ -6,6 +6,7 @@ import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { CardCanvas } from "@/components/app/card-canvas";
 import { PosterImage } from "@/components/app/poster-image";
+import { Footer } from "@/components/app/footer";
 import { TopBar } from "@/components/app/top-bar";
 import { DiaryPoster } from "@/components/diary/diary-poster";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,6 @@ import { Input } from "@/components/ui/input";
 import { useWithPosters } from "@/hooks/use-card";
 import { useFilm } from "@/hooks/use-film";
 import { useScene } from "@/hooks/use-scene";
-import { useT } from "@/hooks/use-t";
 import { useRoom, useTints } from "@/hooks/use-tints";
 import { fetchDiary } from "@/lib/api";
 import { renderPng, shareOrSave } from "@/lib/card/export";
@@ -25,6 +25,7 @@ import { bestPoster } from "@/lib/film/entry";
 import { compareTaste, type MatchResult, type SharedFilm } from "@/lib/film/match";
 import type { FilmDetails, Library } from "@/lib/film/types";
 import { useLibrary } from "@/lib/store/library";
+import { explain, t } from "@/lib/words";
 
 const clean = (name: string) => name.trim().replace(/^@/, "").toLowerCase();
 
@@ -41,7 +42,6 @@ export function Match({ films }: { films: FilmDetails[] }) {
 }
 
 function Comparison({ library, films }: { library: Library | null; films: FilmDetails[] }) {
-  const t = useT();
   const latest = library?.entries[0] ?? null;
   const { data: found } = useFilm(latest);
   const film = latest ? found : films[0];
@@ -87,15 +87,15 @@ function Comparison({ library, films }: { library: Library | null; films: FilmDe
         </Button>
       </form>
       <p className="mt-3 max-w-xl text-sm text-quiet">{t("Public feeds hold recent films only. If your export ZIP is open, all of your films count.")}</p>
-      {compare.isError && <p role="alert" className="mt-5 text-destructive">{t.error(compare.error)}</p>}
+      {compare.isError && <p role="alert" className="mt-5 text-destructive">{explain(compare.error)}</p>}
       {compare.data && <Outcome key={compare.data.names.join()} {...compare.data} />}
     </main>
+    <Footer />
     </div>
   );
 }
 
 function Outcome({ names, result }: Compared) {
-  const t = useT();
   const { shared, score, ratedTogether } = result;
   if (!shared.length) {
     return <p className="mt-14 max-w-md text-lg">{t("No film appears in both diaries. With recent films only, that is common: try with your export ZIP open.")}</p>;
@@ -120,7 +120,6 @@ function Outcome({ names, result }: Compared) {
 }
 
 function Shared({ pair }: { pair: SharedFilm }) {
-  const t = useT();
   const rating = (value: number | null) => (value === null ? t("unrated") : formatRating(value));
   return (
     <li className="min-w-0">
@@ -132,8 +131,6 @@ function Shared({ pair }: { pair: SharedFilm }) {
 }
 
 function ResultCard({ names, result }: Compared) {
-  const t = useT();
-  const { locale } = t;
   const films = useMemo(() => [...result.agree, ...result.clash].map((pair) => pair.film), [result]);
   const filled = useWithPosters(films);
   const [tint] = useTints(filled[0]?.poster);
@@ -143,10 +140,10 @@ function ResultCard({ names, result }: Compared) {
     useCallback(() => {
       const poster = new Map(filled.map((film) => [film.id, film.poster]));
       const fill = (pairs: SharedFilm[]) => pairs.map((pair) => ({ ...pair, film: { ...pair.film, poster: poster.get(pair.film.id) ?? null } }));
-      return composeScene({ ...PLAIN, format: "story", tint, logo: null, handle: null, locale }, (stage) =>
+      return composeScene({ ...PLAIN, format: "story", tint, logo: null, handle: null, watermark: false }, (stage) =>
         matchCard(stage, names, { ...result, agree: fill(result.agree), clash: fill(result.clash) }),
       );
-    }, [filled, tint, names, result, locale]),
+    }, [filled, tint, names, result]),
   );
 
   const share = async () => {
@@ -154,7 +151,7 @@ function ResultCard({ names, result }: Compared) {
       const file = new File([await renderPng(scene!)], `${names.join("-and-")}.png`, { type: "image/png" });
       if ((await shareOrSave([file])) === "saved") toast.success(t("Image saved"));
     } catch (error) {
-      toast.error(t.error(error));
+      toast.error(explain(error));
     }
   };
 

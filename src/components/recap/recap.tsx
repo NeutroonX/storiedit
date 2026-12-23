@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { cn } from "cn";
 import { CardCanvas } from "@/components/app/card-canvas";
 import { Chip } from "@/components/app/chip";
+import { Footer } from "@/components/app/footer";
 import { TopBar } from "@/components/app/top-bar";
 import { NoDiary } from "@/components/app/no-diary";
 import { SegmentedControl } from "@/components/segmented-control";
@@ -14,7 +15,6 @@ import { useAllDetails } from "@/hooks/use-all-details";
 import { useWithPosters } from "@/hooks/use-card";
 import { useScene } from "@/hooks/use-scene";
 import { useHandle } from "@/hooks/use-handle";
-import { useT } from "@/hooks/use-t";
 import { useRoom, useTints } from "@/hooks/use-tints";
 import { canRecord, download, renderMp4, renderPng } from "@/lib/card/export";
 import { FORMATS } from "@/lib/card/format";
@@ -22,11 +22,11 @@ import { composeScene } from "@/lib/card/scene";
 import { PLAIN } from "@/lib/card/style";
 import { recapSlides, type RecapSlide } from "@/lib/card/templates/recap";
 import type { FormatId } from "@/lib/card/types";
-import { translateLoose } from "@/lib/i18n";
 import { slugify } from "@/lib/film/slug";
 import { periodsOf, recapOf, type Period } from "@/lib/film/stats";
 import { filmKey, type Library } from "@/lib/film/types";
 import { useLibrary } from "@/lib/store/library";
+import { explain, t } from "@/lib/words";
 
 export function Recap() {
   const { library, ready } = useLibrary();
@@ -61,9 +61,7 @@ interface PeriodProps {
 
 function PeriodRecap({ library, username, period, periods, onPeriod }: PeriodProps) {
   const handle = useHandle();
-  const t = useT();
-  const { locale } = t;
-  const periodName = translateLoose(locale, period.label);
+  const periodName = period.label;
   const { details, progress, load, stop } = useAllDetails();
   const [format, setFormat] = useState<FormatId>("story");
   const [current, setCurrent] = useState(0);
@@ -72,15 +70,15 @@ function PeriodRecap({ library, username, period, periods, onPeriod }: PeriodPro
   const recorder = useRef<AbortController | null>(null);
   useEffect(() => () => recorder.current?.abort(), []);
 
-  const counted = useMemo(() => recapOf(library.entries, period, details, locale), [library, period, details, locale]);
+  const counted = useMemo(() => recapOf(library.entries, period, details), [library, period, details]);
   const top = useWithPosters(counted.top);
   const slides = useMemo(() => recapSlides({ ...counted, top }), [counted, top]);
   const [tint] = useTints(top[0]?.poster);
   useRoom(tint, top[0]?.poster);
 
   const compose = useCallback(
-    (slide: RecapSlide, detail?: number) => composeScene({ ...PLAIN, format, tint, logo: null, handle, locale }, slide.build, { detail }),
-    [format, tint, handle, locale],
+    (slide: RecapSlide, detail?: number) => composeScene({ ...PLAIN, format, tint, logo: null, handle, watermark: false }, slide.build, { detail }),
+    [format, tint, handle],
   );
   const index = Math.min(current, slides.length - 1);
   const slide = slides[index];
@@ -93,7 +91,7 @@ function PeriodRecap({ library, username, period, periods, onPeriod }: PeriodPro
   const file = `${slugify(`${username} ${period.label}`)}-recap`;
   const report = (error: unknown) => {
     if (error instanceof DOMException && error.name === "AbortError") return;
-    toast.error(t.error(error));
+    toast.error(explain(error));
   };
 
   const saveImages = async () => {
@@ -146,7 +144,7 @@ function PeriodRecap({ library, username, period, periods, onPeriod }: PeriodPro
 
         <div role="group" aria-label={t("Period")} className="no-scrollbar -mx-5 mt-8 flex gap-2 overflow-x-auto px-5 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
           {periods.map((item) => (
-            <Chip key={item.label} active={item === period} onClick={() => onPeriod(item.label)}>{translateLoose(locale, item.label)}</Chip>
+            <Chip key={item.label} active={item === period} onClick={() => onPeriod(item.label)}>{item.label}</Chip>
           ))}
         </div>
 
@@ -220,6 +218,7 @@ function PeriodRecap({ library, username, period, periods, onPeriod }: PeriodPro
         </div>
       </div>
     </main>
+    <Footer />
     </div>
   );
 }

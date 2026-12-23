@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, RotateCw } from "lucide-react";
 import { CardCanvas } from "@/components/app/card-canvas";
 import { Button } from "@/components/ui/button";
-import { useT } from "@/hooks/use-t";
 import { editedBox, layerAt, NO_EDIT, paint, type Scene } from "@/lib/card/paint";
 import type { Layer, LayerEdit } from "@/lib/card/types";
 import { useStudio } from "@/lib/store/studio";
+import { t } from "@/lib/words";
 
 interface Props {
   scene: Scene | null;
@@ -76,7 +76,6 @@ function useBacking(frame: React.RefObject<HTMLDivElement | null>, ready: boolea
  * over the rest, and the card is painted again once, on release.
  */
 export function CardEditor({ scene, label, arriving, onRetry, selected, onSelect, playing, onEnded }: Props) {
-  const t = useT();
   const frame = useRef<HTMLDivElement>(null);
   const base = useRef<HTMLCanvasElement>(null);
   const alone = useRef<HTMLCanvasElement>(null);
@@ -288,7 +287,6 @@ export function CardEditor({ scene, label, arriving, onRetry, selected, onSelect
 
 /** Says when a picture is slow, or did not come at all. */
 function Arriving({ state, onRetry }: { state: Props["arriving"]; onRetry: () => void }) {
-  const t = useT();
   return (
     <div role="status" className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center">
       {state === "loading" && (

@@ -8,19 +8,18 @@ import { TmdbKeyPrompt } from "@/components/app/tmdb-key";
 import { DiaryPoster } from "@/components/diary/diary-poster";
 import { Input } from "@/components/ui/input";
 import { useSettled } from "@/hooks/use-settled";
-import { useT } from "@/hooks/use-t";
 import { searchFilms } from "@/lib/api";
 import { entryFromFilm } from "@/lib/film/entry";
 import { distinct } from "@/lib/film/shelves";
 import { filmKey, type DiaryEntry } from "@/lib/film/types";
 import { useLibrary } from "@/lib/store/library";
+import { explain, t } from "@/lib/words";
 import { cn } from "cn";
 
 const NONE: DiaryEntry[] = [];
 
 /** Any film by name, or one from the open diary while nothing is typed. */
 export function FilmSearch({ onPick, compact }: { onPick: (entry: DiaryEntry) => void; compact?: boolean }) {
-  const t = useT();
   const [query, setQuery] = useState("");
   const words = useSettled(query.trim());
   const searching = words.length > 1;
@@ -36,7 +35,7 @@ export function FilmSearch({ onPick, compact }: { onPick: (entry: DiaryEntry) =>
       </div>
       <section aria-live="polite" className={compact ? "mt-4" : "mt-8"}>
         {searching && search.isPending && <p className="text-quiet">{t("Searching for “{query}”…", { query: words })}</p>}
-        {searching && search.isError && <p className="text-destructive">{t.error(search.error)}</p>}
+        {searching && search.isError && <p className="text-destructive">{explain(search.error)}</p>}
         {searching && search.data?.results.length === 0 && (
           <p className="max-w-md text-quiet">
             {t(search.data.exactOnly ? "No film is called exactly “{query}”. Type the full title, and add the year if it was remade." : "No films found for “{query}”.", { query: words })}
