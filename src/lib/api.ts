@@ -10,10 +10,10 @@ export class ApiError extends Error {
   }
 }
 
-async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
+async function get<T>(path: string, signal?: AbortSignal, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(path, { signal });
+    res = await fetch(path, { ...init, signal });
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new ApiError("You appear to be offline.", 0);
@@ -52,3 +52,9 @@ export async function searchFilms(query: string, signal?: AbortSignal): Promise<
   const { results } = await get<Pick<SearchResponse, "results">>(`/api/search?q=${encodeURIComponent(query)}`, signal);
   return { exactOnly: true, results };
 }
+
+const post = <T>(path: string, body: unknown) => get<T>(path, undefined, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+/** "listed" while the site cannot send email yet: the address is kept, and the code comes later. */
+export const askInvite = (email: string) => post<{ status: "sent" | "listed" }>("/api/invite/join", { email });
+export const enterCode = (code: string) => post<{ status: "in" }>("/api/invite/redeem", { code });

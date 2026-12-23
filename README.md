@@ -52,19 +52,23 @@ flowchart LR
 
 **Diary.** The server reads the member's public Letterboxd RSS feed, turns the XML into typed entries and caches it for a few minutes. The feed only holds recent films, so a full history comes from the Letterboxd export ZIP, which is unpacked in the browser and never uploaded.
 
-**Server.** Next.js App Router on Vercel, with no database, accounts or stored keys. Input is validated, and requests are rate limited per client on each server instance.
+**Server.** Next.js App Router on Vercel, with no accounts and no stored TMDB keys. Input is validated, and requests are rate limited per client on each server instance.
 
 | Route | Job |
 | --- | --- |
+| `/api/invite/join` | Adds an email to the waitlist and sends a one-time code |
+| `/api/invite/redeem` | Uses up a code and unlocks the browser |
 | `/api/diary/[user]` | RSS feed to JSON |
 | `/api/film` | Film details and artwork, cached for weeks |
 | `/api/search` | Exact-title film lookup |
 | `/api/img` | Resizes artwork to WebP with sharp, from an allowlist of hosts |
 | `/api/og` | Link preview images |
 
+**Invites.** The site can run invite-only, without passwords or accounts. A visitor leaves an email and gets a random code that works once. Only a hash of the code is kept, and using it is a conditional write, so two people entering the same code at the same moment cannot both get in. The browser then holds a signed, HTTP-only cookie, which the proxy checks before any page or data. Cards shared by link stay open to everyone.
+
 **Cards.** A template turns a film into a list of layers, and one renderer paints them to a canvas. Adding a layout means writing one function in `src/lib/card/templates`.
 
-**Data.** Diaries, exports, photos and designs stay in the browser.
+**Data.** Diaries, exports, photos and designs stay in the browser. The waitlist keeps an email address and the dates its code was sent and used, in private storage.
 
 ## Run it
 
@@ -73,7 +77,7 @@ npm install
 npm run dev
 ```
 
-No environment variables are required. The compiled engine is included, so Rust is only needed to change it: `engine/build.sh`.
+No environment variables are required. Set the ones in `.env.example` to turn on the invite gate. The compiled engine is included, so Rust is only needed to change it: `engine/build.sh`.
 
 ## Licence
 

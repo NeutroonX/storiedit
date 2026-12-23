@@ -1,6 +1,9 @@
+import { createHash } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3210;
+/** The same build behind the invite gate, which needs a secret to be on. */
+export const LOCKED = { port: 3211, master: "TEST-TEST-TEST-TEST" };
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -12,5 +15,13 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     { name: "phone", use: { ...devices["Pixel 7"] } },
   ],
-  webServer: { command: `npx next start -p ${PORT}`, port: PORT, reuseExistingServer: true },
+  webServer: [
+    { command: `npx next start -p ${PORT}`, port: PORT, reuseExistingServer: true },
+    {
+      command: `npx next start -p ${LOCKED.port}`,
+      port: LOCKED.port,
+      reuseExistingServer: true,
+      env: { INVITE_SECRET: "only-for-tests", MASTER_CODE_HASHES: createHash("sha256").update(LOCKED.master.replaceAll("-", "")).digest("hex") },
+    },
+  ],
 });

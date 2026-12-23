@@ -9,6 +9,7 @@ import { LiveCard } from "@/components/app/live-card";
 import { Footer } from "@/components/app/footer";
 import { PosterImage } from "@/components/app/poster-image";
 import { TopBar } from "@/components/app/top-bar";
+import { InviteForm } from "@/components/invite/invite-form";
 import { useRoom, useTints } from "@/hooks/use-tints";
 import { TEMPLATES, templateIds, type FilmTemplateId } from "@/lib/card/templates";
 import { MAKER } from "@/lib/maker";
@@ -26,7 +27,8 @@ const DECK: { template: FilmTemplateId; tilt: string }[] = [
 const SHOWN: FilmTemplateId[] = ["marquee", "instant", "slate", "strip", "receipt", "titleCard", "spine", "stub", "seats", "round"];
 const LAYOUTS = templateIds("film").length + templateIds("quote").length + templateIds("set").length;
 
-export function Landing({ films }: { films: FilmDetails[] }) {
+/** `locked` is the same page for visitors who still need an invite. */
+export function Landing({ films, locked = false }: { films: FilmDetails[]; locked?: boolean }) {
   const [index, setIndex] = useState(0);
   const film = films[index];
   const [tint] = useTints(film?.poster);
@@ -37,15 +39,15 @@ export function Landing({ films }: { films: FilmDetails[] }) {
   );
 
   return (
-    <div data-welcome className="pb-(--nav-space)">
-      <TopBar />
+    <div data-welcome={locked ? undefined : ""} className={locked ? "pb-12" : "pb-(--nav-space)"}>
+      <TopBar locked={locked} />
       <main>
         <section className="mx-auto grid max-w-7xl items-center gap-x-16 gap-y-12 overflow-x-clip px-5 pt-6 sm:px-8 lg:min-h-[calc(100dvh-5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:pt-0 lg:pb-24">
           <div className="min-w-0 max-lg:text-center">
             <h1 className="display text-[clamp(2.75rem,6.4vw,5.75rem)]">{t("Your diary, made for the big screen")}</h1>
             <p className="mt-5 mb-8 max-w-md text-lg text-quiet max-lg:mx-auto">{t("Turn a Letterboxd diary into story cards, short videos and a year in film.")}</p>
             <div className="flex max-lg:justify-center">
-              <DiaryForm example={MAKER.username} />
+              {locked ? <InviteForm /> : <DiaryForm example={MAKER.username} />}
             </div>
           </div>
           {subject && (
@@ -83,9 +85,11 @@ export function Landing({ films }: { films: FilmDetails[] }) {
           </section>
         )}
 
-        <section className="mx-auto mt-20 max-w-7xl px-5 sm:px-8">
-          <Door href="/year" title="Your year, slide by slide" text="Hours, directors, decades and ratings, saved as images or one video. Works best with an export ZIP." art={films[1]?.backdrop} />
-        </section>
+        {!locked && (
+          <section className="mx-auto mt-20 max-w-7xl px-5 sm:px-8">
+            <Door href="/year" title="Your year, slide by slide" text="Hours, directors, decades and ratings, saved as images or one video. Works best with an export ZIP." art={films[1]?.backdrop} />
+          </section>
+        )}
       </main>
       <Footer />
     </div>

@@ -13,12 +13,12 @@ const ROUTES = [
   { href: "/year", label: "Recap", icon: CalendarDays },
 ] as const;
 
-/** Pages that need the whole screen bring their own way back. */
-const FULL_SCREEN = new Set(["/studio", "/s"]);
+/** Pages that need the whole screen bring their own way back, and the invite page has nowhere to go yet. */
+const WITHOUT_BAR = new Set(["/studio", "/s", "/invite"]);
 
 export function NavBar() {
   const pathname = usePathname();
-  if (FULL_SCREEN.has(pathname)) return null;
+  if (WITHOUT_BAR.has(pathname)) return null;
 
   return (
     <nav aria-label={t("Main")} className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center">
