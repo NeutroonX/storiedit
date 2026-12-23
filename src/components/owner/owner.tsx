@@ -77,6 +77,11 @@ function Report({ report, onChange }: { report: OwnerReport; onChange: () => Pro
   const askers = new Map(report.people.flatMap((person) => (person.asked ? [[person.asked.id, person.email]] : [])));
   /** An invited person by email, and someone still waiting by the email they asked with. */
   const visitor = (visit: OwnerReport["visits"][number]) => (visit.invite ? name(visit.invite) : (askers.get(visit.id) ?? "Guest"));
+  /** What they asked from, or else what they last visited with. */
+  const deviceOf = (person: OwnerReport["people"][number]) => {
+    const seen = person.asked ?? report.visits.find((visit) => visit.invite === person.invite);
+    return seen ? device(seen) : null;
+  };
   const addressOf = (person: OwnerReport["people"][number]) => person.asked?.ip ?? report.visits.find((visit) => visit.invite === person.invite && visit.ip)?.ip ?? null;
   const diaries = usernames(report.diaries);
   const openedBy = (invite: string) => diaries.filter((diary) => diary.invites.has(invite)).map((diary) => `@${diary.name}`).join(", ");
@@ -103,14 +108,14 @@ function Report({ report, onChange }: { report: OwnerReport; onChange: () => Pro
         action={
           <Button
             variant="glass"
-            onClick={() => download(new Blob([toCsv([["Email", "Letterboxd", "IP address", "Asked", "Code sent", "Code used"], ...report.people.map((person) => [person.email, openedBy(person.invite), addressOf(person), person.joinedAt, person.sentAt, person.usedAt])])], { type: "text/csv" }), "storied-it-people.csv")}
+            onClick={() => download(new Blob([toCsv([["Email", "Letterboxd", "IP address", "Device", "Asked", "Code sent", "Code used"], ...report.people.map((person) => [person.email, openedBy(person.invite), addressOf(person), deviceOf(person), person.joinedAt, person.sentAt, person.usedAt])])], { type: "text/csv" }), "storied-it-people.csv")}
           >
             <Download aria-hidden />
             Download
           </Button>
         }
       >
-        <Table head={["Email", "Letterboxd", "IP address", "Asked", "Code sent", "Code used"]} rows={report.people.map((person) => [person.email, openedBy(person.invite) || "None yet", addressOf(person) ?? "Not kept", when(person.joinedAt), sentTo(person), when(person.usedAt) ?? "Not yet"])} />
+        <Table head={["Email", "Letterboxd", "IP address", "Device", "Asked", "Code sent", "Code used"]} rows={report.people.map((person) => [person.email, openedBy(person.invite) || "None yet", addressOf(person) ?? "Not kept", deviceOf(person) ?? "Not known", when(person.joinedAt), sentTo(person), when(person.usedAt) ?? "Not yet"])} />
       </Section>
 
       <Section title="Letterboxd usernames" empty={!diaries.length && "Nobody has opened a diary yet."}>
