@@ -4,10 +4,13 @@ import { siteAddress } from "@/lib/site";
 
 const { MAIL_USER, MAIL_PASSWORD, MAIL_HOST = "smtp.gmail.com", MAIL_FROM = MAIL_USER } = process.env;
 
+// Google shows app passwords in four groups, and the gaps between them come along when one is copied.
+const password = MAIL_HOST === "smtp.gmail.com" ? MAIL_PASSWORD?.replace(/\s/g, "") : MAIL_PASSWORD;
+
 async function send(email: string, code: string): Promise<void> {
   // The code sits after the #, which browsers keep to themselves, so it is not written to any server's log.
   const link = `${siteAddress()}/invite#${code}`;
-  const transport = createTransport({ host: MAIL_HOST, port: 465, secure: true, auth: { user: MAIL_USER, pass: MAIL_PASSWORD }, connectionTimeout: 10_000, socketTimeout: 15_000 });
+  const transport = createTransport({ host: MAIL_HOST, port: 465, secure: true, auth: { user: MAIL_USER, pass: password }, connectionTimeout: 10_000, socketTimeout: 15_000 });
   await transport.sendMail({
     from: { name: "Storied IT", address: MAIL_FROM! },
     to: email,
