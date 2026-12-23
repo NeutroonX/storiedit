@@ -2,7 +2,6 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
-import Link from "next/link";
 import { useId, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -77,7 +76,7 @@ export function InviteForm() {
       {current.isError ? (
         <p id={noteId} role="alert" className="mt-3 text-sm text-destructive">{explain(current.error)}</p>
       ) : (
-        <p id={noteId} role="status" className="mt-3 text-sm text-quiet">{t(note)} <Link href="/privacy" className="whitespace-nowrap rounded-sm text-foreground underline decoration-tint underline-offset-4">{t("What we keep")}</Link></p>
+        <p id={noteId} role="status" className="mt-3 text-sm text-quiet">{t(note)}</p>
       )}
       <Button type="button" variant="glass" className="mt-4" onClick={() => setStep(asking ? "code" : "email")}>
         {t(asking ? "I have a code" : "I need a code")}

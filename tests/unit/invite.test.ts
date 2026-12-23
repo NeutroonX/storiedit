@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { digest, hashCode, newCode } from "@/lib/server/invite/code";
-import { join, nameOf, OWNER, redeem } from "@/lib/server/invite/invites";
+import { OWNER } from "@/lib/owner";
+import { join, nameOf, redeem } from "@/lib/server/invite/invites";
 import { checkPass, issuePass } from "@/lib/server/invite/pass";
 import type { Store } from "@/lib/server/invite/store";
 

@@ -55,9 +55,6 @@ export async function join(store: Store, email: string, send: ((email: string, c
 /** Short and meaningless on its own. It joins a visit to an invite, so that someone who met a bug can be written to. */
 export const nameOf = (person: string) => person.slice(0, 16);
 
-/** The first master code also opens the owner's page. */
-export const OWNER = "master-1";
-
 export type Answer = { status: "in"; who: string } | { status: "used" | "unknown" };
 
 /** Uses a code up. Master codes are never used up, and work even when the store cannot be reached. */

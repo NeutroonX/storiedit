@@ -17,8 +17,7 @@ export function useOpenDiary() {
       return library;
     },
     onSuccess: (library) => {
-      if (library.source === "feed" && library.username) track("diary", library.username.toLowerCase());
-      else track("action", "Opened an export file");
+      if (library.source === "export") track("action", "Opened an export file");
       // A name chosen for one diary would be wrong on the cards of another.
       if (library.username !== useLibrary.getState().library?.username) useSettings.getState().setHandle(null);
       open(library);

@@ -33,7 +33,7 @@ export function readAgent(agent: string, hints: Hints = {}): { browser: string; 
   const android = /Android ([\d.]+)(?:; ([^;)]+))?/.exec(agent);
   const model = hints.model || (/iPhone/.test(agent) ? "iPhone" : /iPad/.test(agent) ? "iPad" : null);
   // Chrome reports every phone as a "K" unless it is asked through hints.
-  const named = android?.[2] && android[2] !== "K" ? android[2].replace(/ Build.*/, "") : null;
+  const named = android?.[2] && !/^(K|Mobile|Tablet|rv:.*)$/.test(android[2]) ? android[2].replace(/ Build.*/, "") : null;
 
   if (apple) return { browser, system: `iOS ${apple[1].replaceAll("_", ".")}`, model };
   if (android) return { browser, system: `Android ${major(hints.platformVersion) || android[1]}`, model: model || named };
@@ -54,8 +54,11 @@ export async function describeDevice(): Promise<Record<string, string | number |
   const { userAgentData, deviceMemory, connection } = navigator as Navigator & Extras;
   const hints = await userAgentData?.getHighEntropyValues(["model", "platformVersion", "fullVersionList"]).catch(() => undefined);
   const from = document.referrer && new URL(document.referrer).host !== location.host ? new URL(document.referrer).host : null;
+  const read = readAgent(navigator.userAgent, hints);
+  // An iPad says it is a Mac, but no Mac has a touch screen.
+  if (read.system === "macOS" && navigator.maxTouchPoints > 1) Object.assign(read, { system: "iPadOS", model: "iPad" });
   return {
-    ...readAgent(navigator.userAgent, hints),
+    ...read,
     screen: `${screen.width}×${screen.height}`,
     window: `${innerWidth}×${innerHeight}`,
     sharpness: Math.round(devicePixelRatio * 100) / 100,

@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { ApiError, enterCode, fetchOwnerReport } from "@/lib/api";
 import { download } from "@/lib/card/export";
 import { toCsv } from "@/lib/csv";
-import type { OwnerReport, Visit } from "@/lib/owner";
+import { OWNER, type OwnerReport, type Visit } from "@/lib/owner";
 import { explain } from "@/lib/words";
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : null);
@@ -64,7 +64,11 @@ function OwnerCode({ onOpen }: { onOpen: () => void }) {
 
 function Report({ report }: { report: OwnerReport }) {
   const emails = new Map(report.people.map((person) => [person.invite, person.email]));
-  const name = (invite: string | null) => (!invite ? "No invite" : invite.startsWith("master-") ? `Master code ${invite.slice(7)}` : (emails.get(invite) ?? "Removed person"));
+  const name = (invite: string | null) => (invite === OWNER ? "You" : (emails.get(invite ?? "") ?? "Guest"));
+  const diaries = usernames(report.diaries);
+  const openedBy = (invite: string) => diaries.filter((diary) => diary.invites.has(invite)).map((diary) => `@${diary.name}`).join(", ");
+  const openedIn = new Map<string, string[]>();
+  for (const { visit, name: diary } of report.diaries) openedIn.set(visit, [...new Set([...(openedIn.get(visit) ?? []), `@${diary}`])]);
   const used = report.people.filter((person) => person.usedAt).length;
 
   return (
@@ -82,14 +86,26 @@ function Report({ report }: { report: OwnerReport }) {
         action={
           <Button
             variant="glass"
-            onClick={() => download(new Blob([toCsv([["Email", "Asked", "Code sent", "Code used"], ...report.people.map((person) => [person.email, person.joinedAt, person.sentAt, person.usedAt])])], { type: "text/csv" }), "storied-it-people.csv")}
+            onClick={() => download(new Blob([toCsv([["Email", "Letterboxd", "Asked", "Code sent", "Code used"], ...report.people.map((person) => [person.email, openedBy(person.invite), person.joinedAt, person.sentAt, person.usedAt])])], { type: "text/csv" }), "storied-it-people.csv")}
           >
             <Download aria-hidden />
             Download
           </Button>
         }
       >
-        <Table head={["Email", "Asked", "Code sent", "Code used"]} rows={report.people.map((person) => [person.email, when(person.joinedAt), when(person.sentAt) ?? "Not sent", when(person.usedAt) ?? "Not yet"])} />
+        <Table head={["Email", "Letterboxd", "Asked", "Code sent", "Code used"]} rows={report.people.map((person) => [person.email, openedBy(person.invite) || "None yet", when(person.joinedAt), when(person.sentAt) ?? "Not sent", when(person.usedAt) ?? "Not yet"])} />
+      </Section>
+
+      <Section title="Letterboxd usernames" empty={!diaries.length && "Nobody has opened a diary yet."}>
+        <Table
+          head={["Username", "Opened by", "Visits", "Last opened"]}
+          rows={diaries.map((diary) => [
+            <a key="link" href={`https://letterboxd.com/${encodeURIComponent(diary.name)}/`} target="_blank" rel="noreferrer" className="rounded-sm underline decoration-tint underline-offset-4">@{diary.name}</a>,
+            [...new Set([...diary.invites].map(name))].join(", "),
+            String(diary.visits.size),
+            when(diary.last),
+          ])}
+        />
       </Section>
 
       <Section title="Errors" empty={!report.errors.length && "Nothing has gone wrong."}>
@@ -101,7 +117,7 @@ function Report({ report }: { report: OwnerReport }) {
                   <span className="font-medium break-words">{latest.name}</span>
                   <span className="mt-1 block text-sm text-quiet">{times === 1 ? "Once" : `${times} times`}, last {when(latest.at)} on {latest.page}{latest.detail?.while && `, while: ${latest.detail.while}`}</span>
                 </summary>
-                <p className="mt-3 text-sm">{name(latest.visit?.invite ?? null)}, {latest.visit ? device(latest.visit) : "unknown device"}, {place(latest.visit)}</p>
+                <p className="mt-3 text-sm">{name(latest.visit?.invite ?? null)}, {latest.visit ? `${device(latest.visit)}, ${latest.visit.device.browser}` : "unknown device"}, {place(latest.visit)}</p>
                 {latest.detail?.stack && <pre tabIndex={0} aria-label="Where it happened" className="mt-3 max-h-72 overflow-auto rounded-2xl bg-surface p-4 text-xs leading-relaxed">{latest.detail.stack}</pre>}
               </details>
             </li>
@@ -110,16 +126,29 @@ function Report({ report }: { report: OwnerReport }) {
       </Section>
 
       <Section title="Latest visits" empty={!report.visits.length && "No visits yet."}>
-        <Table
-          head={["Who", "When", "Device", "Screen", "Place", "IP address", "Came from"]}
-          rows={report.visits.map((visit) => [name(visit.invite), when(visit.started_at), device(visit), String(visit.device.screen ?? ""), place(visit), visit.ip ?? "Erased", String(visit.device.from ?? visit.device.campaign ?? "Direct")])}
-        />
+        <ul className="divide-y divide-border">
+          {report.visits.map((visit) => (
+            <li key={visit.id} className="grid gap-x-8 gap-y-1 py-4 text-sm sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.6fr)_minmax(0,1.4fr)]">
+              <div className="min-w-0 max-lg:sm:col-span-2">
+                <p className="text-base font-medium break-words">{openedIn.get(visit.id)?.join(", ") ?? "No diary opened"}</p>
+                <p className="mt-1 break-words text-quiet">{name(visit.invite)}, {when(visit.started_at)}</p>
+              </div>
+              <div className="min-w-0">
+                <p className="break-words">{device(visit)}</p>
+                <p className="mt-1 text-quiet">{[visit.device.browser, visit.device.screen && `${visit.device.screen} screen`].filter(Boolean).join(", ")}</p>
+              </div>
+              <div className="min-w-0">
+                <p className="break-words">{place(visit)}</p>
+                <p className="mt-1 break-words text-quiet">{visit.ip ? `IP ${visit.ip}` : "IP erased"}, {visit.device.from ?? visit.device.campaign ? `from ${visit.device.from ?? visit.device.campaign}` : "came directly"}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </Section>
 
-      <div className="grid gap-x-10 lg:grid-cols-3">
+      <div className="grid gap-x-10 lg:grid-cols-2">
         <Usage title="Pages" kind="page" report={report} />
         <Usage title="Choices" kind="action" report={report} />
-        <Usage title="Diaries opened" kind="diary" report={report} />
       </div>
 
       <Section title="Speed" empty={!report.speed.length && "Not measured yet."}>
@@ -132,8 +161,20 @@ function Report({ report }: { report: OwnerReport }) {
 
 const SPEED: Record<string, string> = { TTFB: "Server answers", FCP: "First thing appears", LCP: "Main picture appears", INP: "Reacts to a tap", CLS: "Layout movement (0 is still)", FID: "First tap" };
 
-const device = ({ device: { browser, system, model } }: Visit) => [model, system, browser].filter(Boolean).join(", ");
+/** The model where the browser gives one. Computers never do, and some phones keep it to themselves. */
+const device = ({ device: { system, model, touch } }: Visit) => `${model ?? (/^Android/.test(String(system)) ? "Phone or tablet" : touch ? "Computer with touch" : "Computer")}, ${system}`;
 const place = (visit: Visit | null) => [visit?.city, visit?.country].filter(Boolean).join(", ") || "Unknown place";
+
+function usernames(opened: OwnerReport["diaries"]) {
+  const found = new Map<string, { name: string; last: string; visits: Set<string>; invites: Set<string> }>();
+  for (const { name, at, visit, by } of opened) {
+    const known = found.get(name) ?? { name, last: at, visits: new Set(), invites: new Set() };
+    known.visits.add(visit);
+    known.invites.add(by?.invite ?? "");
+    found.set(name, known);
+  }
+  return [...found.values()];
+}
 
 function group(errors: OwnerReport["errors"]) {
   const found = new Map<string, { latest: OwnerReport["errors"][number]; times: number }>();
@@ -156,7 +197,7 @@ function Figure({ label, value }: { label: string; value: number }) {
 
 function Section({ title, empty, action, children }: { title: string; empty?: string | false; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="mt-14 min-w-0">
+    <section aria-label={title} className="mt-14 min-w-0">
       <div className="mb-4 flex min-h-11 items-center justify-between gap-4">
         <h2 className="display text-2xl sm:text-3xl">{title}</h2>
         {!empty && action}
@@ -176,7 +217,7 @@ function Usage({ title, kind, report }: { title: string; kind: OwnerReport["usag
 }
 
 /** Wide ones scroll inside their own frame, so the page never does. */
-function Table({ head, rows }: { head: string[]; rows: (string | null)[][] }) {
+function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
   return (
     <div tabIndex={0} role="group" aria-label={head.join(", ")} className="max-h-[34rem] overflow-auto rounded-2xl">
       <table className="w-full text-left text-sm">

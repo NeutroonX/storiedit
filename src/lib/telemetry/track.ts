@@ -3,8 +3,7 @@ import { scrub, type Batch, type Kind } from "./events";
 
 /**
  * Notes about how the site is used and what goes wrong, sent every few seconds and when the page closes.
- * A visit is a random number held in memory, so nothing is stored on the device. A browser that asks not
- * to be tracked sends errors only.
+ * A visit is a random number held in memory, so nothing is stored on the device.
  */
 type Note = Batch["events"][number] & { at: number };
 
@@ -19,10 +18,8 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let off = false;
 const seen = new Set<string>();
 
-const declined = () => (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
-
 export function track(kind: Kind, name: string, detail?: Note["detail"]): void {
-  if (typeof window === "undefined" || off || !name || (kind !== "error" && declined())) return;
+  if (typeof window === "undefined" || off || !name) return;
   device ??= describeDevice().then((found) => (known = found), () => known);
   waiting.push({ kind, name: name.slice(0, 300), page: location.pathname.slice(0, 200), ago: 0, detail, at: Date.now() });
   waiting = waiting.slice(-40);

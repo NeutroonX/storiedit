@@ -1,3 +1,6 @@
+/** The first master code also opens the owner's page. */
+export const OWNER = "master-1";
+
 /** What the owner's page shows. */
 export interface OwnerReport {
   connected: boolean;
@@ -5,7 +8,9 @@ export interface OwnerReport {
   people: { invite: string; email: string; joinedAt: string; sentAt: string | null; usedAt: string | null }[];
   errors: { id: number; at: string; name: string; page: string | null; detail: { stack?: string; while?: string } | null; visit: Visit | null }[];
   visits: (Visit & { id: string; started_at: string; seen_at: string; ip: string | null; region: string | null })[];
-  usage: { kind: "page" | "action" | "diary"; name: string; times: number; visits: number }[];
+  /** Every Letterboxd diary opened in the last 90 days, newest first. */
+  diaries: { name: string; at: string; visit: string; by: { invite: string | null } | null }[];
+  usage: { kind: "page" | "action"; name: string; times: number; visits: number }[];
   speed: { name: string; samples: number; value: number }[];
 }
 

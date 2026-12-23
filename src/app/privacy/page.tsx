@@ -32,7 +32,7 @@ const PARTS: { title: string; body: string[] }[] = [
     title: "Your choices",
     body: [
       "Cookies: there is one, and it only remembers that your browser has been let in.",
-      "If your browser sends Global Privacy Control, we keep nothing about your visit unless an error happens, and then only what helps to fix it.",
+      "Global Privacy Control asks sites not to sell or share your data. We do neither, for anyone, so it does not change what is listed here.",
       "To see or delete what we hold about you, reply to your invite email.",
     ],
   },

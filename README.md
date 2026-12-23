@@ -72,7 +72,7 @@ flowchart LR
 
 **Data.** Diaries, exports, photos and designs stay in the browser. The waitlist keeps an email address and the dates its code was sent and used.
 
-**Telemetry.** Optional, and off without a database. A visit is a random number held in memory, so nothing is stored on the device. It records the device, a rough location, pages, choices, speed and errors, with addresses, keys and emails removed from error text before it leaves the browser. IP addresses are erased after 7 days and visits after 90, by a job inside the database. Browsers that send Global Privacy Control report errors only. The [privacy page](https://storiedit.vercel.app/privacy) lists it all in plain words.
+**Telemetry.** Optional, and off without a database. A visit is a random number held in memory, so nothing is stored on the device. It records the device, a rough location, pages, choices, speed and errors, with addresses, keys and emails removed from error text before it leaves the browser. IP addresses are erased after 7 days and visits after 90, by a job inside the database. None of it is sold or shared. The [privacy page](https://storiedit.vercel.app/privacy) lists it all in plain words.
 
 ## Run it
 
