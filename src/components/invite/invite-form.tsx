@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { useId, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useTypedEarly } from "@/hooks/use-typed-early";
 import { askInvite, enterCode } from "@/lib/api";
 import { explain, t } from "@/lib/words";
 
@@ -23,6 +24,7 @@ export function InviteForm() {
   const [email, setEmail] = useState("");
   const [typed, setTyped] = useState<string | null>(null);
   const noteId = useId();
+  const early = useTypedEarly(setEmail);
   const step = chosen ?? (linked ? "code" : "email");
   const code = typed ?? linked;
 
@@ -51,6 +53,7 @@ export function InviteForm() {
       <div className="flex gap-2">
         <Input
           key={step}
+          ref={asking ? early : undefined}
           type={asking ? "email" : "text"}
           value={value}
           onChange={(event) => (asking ? setEmail : setTyped)(event.target.value)}

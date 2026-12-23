@@ -5,6 +5,7 @@ import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useOpenDiary } from "@/hooks/use-open-diary";
+import { useTypedEarly } from "@/hooks/use-typed-early";
 import { explain, t } from "@/lib/words";
 
 /** `example` names a public diary to look around in, for visitors without one at hand. */
@@ -13,6 +14,7 @@ export function DiaryForm({ onOpened, example }: { onOpened?: () => void; exampl
   const file = useRef<HTMLInputElement>(null);
   const diary = useOpenDiary();
   const errorId = useId();
+  const early = useTypedEarly(setUsername);
   const reading = diary.isPending;
 
   return (
@@ -25,6 +27,7 @@ export function DiaryForm({ onOpened, example }: { onOpened?: () => void; exampl
     >
       <div className="flex gap-2">
         <Input
+          ref={early}
           value={username}
           onChange={(event) => setUsername(event.target.value)}
           aria-label={t("Letterboxd username")}
