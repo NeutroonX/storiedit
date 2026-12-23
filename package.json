@@ -2,6 +2,7 @@
   "name": "storied-it",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "author": "gowthamX (https://letterboxd.com/gowthamx/)",
   "scripts": {
     "dev": "next dev",
