@@ -16,7 +16,7 @@ const PARTS: { title: string; body: string[] }[] = [
   {
     title: "When you use the site",
     body: [
-      "To fix bugs and see what is useful, we keep: your browser, system, device model when it is offered, screen size, language, time zone and connection type; your IP address and the country, region and city it points to; the site you came from; the pages you open, the layouts and looks you choose and what you export; the Letterboxd usernames you open; how fast pages load; and any errors.",
+      "To fix bugs and see what is useful, we keep: your browser, system, device model when it is offered, screen size, language, time zone and connection type; your IP address and the country, region and city it points to; the site you came from; the pages you open, the layouts and looks you choose, what you export and whether you open the maker’s Letterboxd page; the Letterboxd usernames you open; how fast pages load; and any errors.",
       "Visits are joined to the invite you came in with, so they are not anonymous. We do not record your screen, what you type or your reviews, and we do not follow you to other sites.",
     ],
   },

@@ -7,6 +7,7 @@ import { scrub, type Batch, type Kind } from "./events";
  */
 type Note = Batch["events"][number] & { at: number };
 
+const FIRST_MS = 3_000;
 const EVERY_MS = 10_000;
 const MAX_ERRORS = 10;
 
@@ -23,7 +24,7 @@ export function track(kind: Kind, name: string, detail?: Note["detail"]): void {
   device ??= describeDevice().then((found) => (known = found), () => known);
   waiting.push({ kind, name: name.slice(0, 300), page: location.pathname.slice(0, 200), ago: 0, detail, at: Date.now() });
   waiting = waiting.slice(-40);
-  timer ??= setTimeout(() => void device!.then(() => flush()), EVERY_MS);
+  timer ??= setTimeout(() => void device!.then(() => flush()), visit ? EVERY_MS : FIRST_MS);
 }
 
 export function report(error: unknown, doing?: string): void {
@@ -45,7 +46,7 @@ export function flush(closing = false): void {
   const now = Date.now();
   const events = waiting.map(({ at, ...note }) => ({ ...note, ago: Math.min(86_400_000, Math.max(0, now - at)) }));
   waiting = [];
-  const body = new Blob([JSON.stringify({ visit, device: known, events } satisfies Batch)], { type: "application/json" });
+  const body = JSON.stringify({ visit, device: known, events } satisfies Batch);
   if (closing) return void navigator.sendBeacon("/api/telemetry", body);
   fetch("/api/telemetry", { method: "POST", body, headers: { "content-type": "application/json" } })
     .then((answer) => (answer.ok ? answer.json() : null))

@@ -4,3 +4,6 @@ export const MAKER = {
   username: "gowthamx",
   url: "https://letterboxd.com/gowthamx/",
 } as const;
+
+/** What a click on the maker's name is saved as. */
+export const MAKER_CLICK = "Opened the maker's Letterboxd";

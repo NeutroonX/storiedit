@@ -8,10 +8,17 @@ export interface OwnerReport {
   people: { invite: string; email: string; joinedAt: string; sentAt: string | null; usedAt: string | null }[];
   errors: { id: number; at: string; name: string; page: string | null; detail: { stack?: string; while?: string } | null; visit: Visit | null }[];
   visits: (Visit & { id: string; started_at: string; seen_at: string; ip: string | null; region: string | null })[];
-  /** Every Letterboxd diary opened in the last 90 days, newest first. */
-  diaries: { name: string; at: string; visit: string; by: { invite: string | null } | null }[];
+  /** Both reach back 90 days, newest first. */
+  diaries: (Happening & { name: string })[];
+  clicks: Happening[];
   usage: { kind: "page" | "action"; name: string; times: number; visits: number }[];
   speed: { name: string; samples: number; value: number }[];
+}
+
+export interface Happening {
+  at: string;
+  visit: string;
+  by: { invite: string | null } | null;
 }
 
 export interface Visit {

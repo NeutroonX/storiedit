@@ -4,7 +4,11 @@ const FILES = "files-v1";
 const ART = "art-v1";
 const MAX_ART = 300;
 
-self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  // Where browsers allow it, reports never pass through here at all.
+  if (event.addRoutes) event.waitUntil(event.addRoutes({ condition: { urlPattern: "/api/telemetry" }, source: "network" }).catch(() => {}));
+});
 
 self.addEventListener("activate", (event) => {
   const keep = [PAGES, FILES, ART];
@@ -47,6 +51,8 @@ async function networkFirst(event) {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
+  // A page that is closing cannot finish sending its last report, but this worker can.
+  if (url.origin === location.origin && url.pathname === "/api/telemetry") return event.respondWith(fetch(request));
   if (request.method !== "GET" || url.origin !== location.origin) return;
   if (request.mode === "navigate") event.respondWith(networkFirst(event));
   else if (url.pathname.startsWith("/_next/static/")) event.respondWith(cacheFirst(event, FILES));

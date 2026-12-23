@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { ApiError, enterCode, fetchOwnerReport } from "@/lib/api";
 import { download } from "@/lib/card/export";
 import { toCsv } from "@/lib/csv";
+import { MAKER } from "@/lib/maker";
 import { OWNER, type OwnerReport, type Visit } from "@/lib/owner";
 import { explain } from "@/lib/words";
 
@@ -67,6 +68,7 @@ function Report({ report }: { report: OwnerReport }) {
   const name = (invite: string | null) => (invite === OWNER ? "You" : (emails.get(invite ?? "") ?? "Guest"));
   const diaries = usernames(report.diaries);
   const openedBy = (invite: string) => diaries.filter((diary) => diary.invites.has(invite)).map((diary) => `@${diary.name}`).join(", ");
+  const clickers = whoClicked(report.clicks);
   const openedIn = new Map<string, string[]>();
   for (const { visit, name: diary } of report.diaries) openedIn.set(visit, [...new Set([...(openedIn.get(visit) ?? []), `@${diary}`])]);
   const used = report.people.filter((person) => person.usedAt).length;
@@ -105,6 +107,14 @@ function Report({ report }: { report: OwnerReport }) {
             String(diary.visits.size),
             when(diary.last),
           ])}
+        />
+      </Section>
+
+      <Section title="Clicks to your Letterboxd" empty={!clickers.length && "Nobody has clicked your name yet."}>
+        <p className="mb-3 text-quiet">{report.clicks.length === 1 ? "1 click" : `${report.clicks.length} clicks`} on “Made by {MAKER.name}”.</p>
+        <Table
+          head={["Who", "Their Letterboxd", "Clicks", "Last click"]}
+          rows={clickers.map(({ invite, visit, times, last }) => [name(invite), openedIn.get(visit)?.join(", ") ?? ((personal(invite) && openedBy(invite)) || "Not known"), String(times), when(last)])}
         />
       </Section>
 
@@ -172,6 +182,21 @@ function usernames(opened: OwnerReport["diaries"]) {
     known.visits.add(visit);
     known.invites.add(by?.invite ?? "");
     found.set(name, known);
+  }
+  return [...found.values()];
+}
+
+/** Each emailed code belongs to one person. Master codes are shared, so their visits are counted apart. */
+const personal = (invite: string | null): invite is string => !!invite && (invite === OWNER || !invite.startsWith("master-"));
+
+function whoClicked(clicks: OwnerReport["clicks"]) {
+  const found = new Map<string, { invite: string | null; visit: string; times: number; last: string }>();
+  for (const { at, visit, by } of clicks) {
+    const invite = by?.invite ?? null;
+    const key = personal(invite) ? invite : visit;
+    const known = found.get(key);
+    if (known) known.times++;
+    else found.set(key, { invite, visit, times: 1, last: at });
   }
   return [...found.values()];
 }

@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { MAKER_CLICK } from "@/lib/maker";
 import { OWNER, type OwnerReport } from "@/lib/owner";
 import { errorResponse } from "@/lib/server/http";
 import { nameOf, type Invite, type Person } from "@/lib/server/invite/invites";
@@ -13,18 +14,19 @@ export async function GET() {
   if (!secret || checkPass(secret, pass).who !== OWNER) return errorResponse("This page opens with the owner's code.", 403);
 
   const ask = database();
-  const empty: OwnerReport = { connected: false, totals: { visits: 0, people: 0, errors: 0 }, people: [], errors: [], visits: [], diaries: [], usage: [], speed: [] };
+  const empty: OwnerReport = { connected: false, totals: { visits: 0, people: 0, errors: 0 }, people: [], errors: [], visits: [], diaries: [], clicks: [], usage: [], speed: [] };
   if (!ask) return Response.json(empty, PRIVATE);
 
   const rows = async <T>(path: string) => (await ask(path)).rows as T[];
   try {
-    const [people, codes, totals, errors, visits, diaries, usage, speed] = await Promise.all([
+    const [people, codes, totals, errors, visits, diaries, clicks, usage, speed] = await Promise.all([
       rows<{ path: string; data: Person }>("records?select=path,data&path=like.people/*&limit=1000"),
       rows<{ path: string; data: Invite }>("records?select=path,data&path=like.codes/*&limit=1000"),
       rows<OwnerReport["totals"]>("week_totals"),
       rows<OwnerReport["errors"][number]>("events?select=id,at,name,page,detail,visit:visits(invite,country,city,app,device)&kind=eq.error&order=at.desc&limit=200"),
       rows<OwnerReport["visits"][number]>("visits?select=*&order=started_at.desc&limit=100"),
       rows<OwnerReport["diaries"][number]>("events?select=name,at,visit,by:visits(invite)&kind=eq.diary&order=at.desc&limit=1000"),
+      rows<OwnerReport["clicks"][number]>(`events?select=at,visit,by:visits(invite)&kind=eq.action&name=eq.${encodeURIComponent(MAKER_CLICK)}&order=at.desc&limit=1000`),
       rows<OwnerReport["usage"][number]>("week_usage?kind=neq.diary&order=times.desc&limit=200"),
       rows<OwnerReport["speed"][number]>("week_speed?order=name"),
     ]);
@@ -42,6 +44,7 @@ export async function GET() {
       errors,
       visits,
       diaries,
+      clicks,
       usage,
       speed,
     };
