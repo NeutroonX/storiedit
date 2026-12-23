@@ -1,15 +1,43 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { checkPass, gateSecret, issuePass, PASS, passCookie } from "@/lib/server/invite/pass";
+import { clientOf } from "@/lib/server/client";
 import { createLimiter } from "@/lib/server/rate-limit";
 
-// A full year of films is looked up in one go, so the data limit leaves room for that.
-const allowData = createLimiter(600);
-const allowArt = createLimiter(2000);
-const allowJoin = createLimiter(3);
-const allowRedeem = createLimiter(10);
-const allowTelemetry = createLimiter(60);
+interface Limits {
+  /** People with an invite. */
+  member: ReturnType<typeof createLimiter>;
+  /** Everyone else, who only needs what the invite page and a shared card show. */
+  stranger: ReturnType<typeof createLimiter>;
+}
 
-const LIMITS: Record<string, typeof allowData> = { "/api/img": allowArt, "/api/invite/join": allowJoin, "/api/invite/redeem": allowRedeem, "/api/telemetry": allowTelemetry };
+const limits = (member: number, stranger = member): Limits => ({ member: createLimiter(member), stranger: createLimiter(stranger) });
+
+// A full year of films is looked up in one go, so the data limit leaves room for that.
+const DATA = limits(600, 60);
+const LIMITS: Record<string, Limits> = {
+  "/api/img": limits(2000, 400),
+  "/api/og": limits(60, 30),
+  "/api/invite/join": limits(3),
+  "/api/invite/redeem": limits(10),
+  "/api/telemetry": limits(40, 15),
+  "/api/owner/session": limits(5),
+};
+
+const MAX_BODY = 110_000;
+
+/** Another site cannot make a visitor's browser do anything here. Browsers always say where a request comes from. */
+function isForeign(request: NextRequest): boolean {
+  if (request.method === "GET" || request.method === "HEAD") return false;
+  const site = request.headers.get("sec-fetch-site");
+  const origin = request.headers.get("origin");
+  if (site && site !== "same-origin") return true;
+  return !!origin && (!URL.canParse(origin) || new URL(origin).host !== request.headers.get("host"));
+}
+
+/** Addresses this site never had. Only programs looking for a way in ask for them, and they get no page to read. */
+const PROBE = /^\/(\.(?!well-known)|wp-|wordpress|xmlrpc|phpmyadmin|cgi-bin|vendor\/|administrator)|\.(php\d?|aspx?|jsp|cgi|sql|bak|env|ini|ya?ml)$/i;
+
+const refuse = (error: string, status: number, headers: Record<string, string> = {}) => Response.json({ error }, { status, headers: { "cache-control": "no-store", ...headers } });
 
 /** What a visitor without an invite can reach: the way in, cards sent by friends, and the files both need. */
 const OPEN = new Set([
@@ -32,16 +60,19 @@ const OPEN = new Set([
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  if (pathname.startsWith("/api/")) {
-    const client = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
-    const allow = LIMITS[pathname] ?? allowData;
-    if (!allow(client)) return Response.json({ error: "Too many requests. Wait a minute and try again." }, { status: 429, headers: { "retry-after": "60" } });
-  }
-
+  if (PROBE.test(pathname)) return new Response(null, { status: 404 });
   const secret = gateSecret();
   const { state, who } = secret ? checkPass(secret, request.cookies.get(PASS)?.value) : { state: "good", who: null };
+  if (pathname.startsWith("/api/")) {
+    // Signing out is never held up by wrong codes typed before it.
+    const allow = ((request.method !== "DELETE" && LIMITS[pathname]) || DATA)[state === "none" ? "stranger" : "member"];
+    if (!allow(clientOf(request.headers))) return refuse("Too many requests. Wait a minute and try again.", 429, { "retry-after": "60" });
+    if (isForeign(request)) return refuse("That request came from another site.", 403);
+    if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY) return refuse("That is too much at once.", 413);
+  }
+
   if (state === "none" && !OPEN.has(pathname)) {
-    if (pathname.startsWith("/api/")) return Response.json({ error: "Enter your invite code to go on." }, { status: 401, headers: { "cache-control": "no-store" } });
+    if (pathname.startsWith("/api/")) return refuse("Enter your invite code to go on.", 401);
     const door = new URL("/invite", request.url);
     if (pathname !== "/") door.searchParams.set("to", pathname + search);
     return NextResponse.redirect(door);

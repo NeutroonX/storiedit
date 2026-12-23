@@ -2,11 +2,11 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { errorResponse } from "@/lib/server/http";
 import { redeem } from "@/lib/server/invite/invites";
+import { masterHashes } from "@/lib/server/invite/masters";
 import { gateSecret, issuePass, passCookie } from "@/lib/server/invite/pass";
 import { inviteStore } from "@/lib/server/invite/store";
 
 const Body = z.object({ code: z.string().min(1).max(64) });
-const masters = (process.env.MASTER_CODE_HASHES ?? "").split(",").map((hash) => hash.trim()).filter(Boolean);
 
 export async function POST(request: Request) {
   const body = Body.safeParse(await request.json().catch(() => null));
@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   if (!secret) return Response.json({ status: "in" });
   let who: string;
   try {
-    const answer = await redeem(inviteStore(), body.data.code, masters);
+    const answer = await redeem(inviteStore(), body.data.code, masterHashes());
     if (answer.status !== "in") {
       return answer.status === "used"
         ? errorResponse("That code has already been used. Ask for a new one with your email.", 409)

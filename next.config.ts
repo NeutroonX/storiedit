@@ -31,8 +31,12 @@ const nextConfig: NextConfig = {
         { key: "content-security-policy", value: policy },
         { key: "referrer-policy", value: "strict-origin-when-cross-origin" },
         { key: "x-content-type-options", value: "nosniff" },
+        { key: "x-frame-options", value: "DENY" },
+        { key: "cross-origin-opener-policy", value: "same-origin" },
+        { key: "permissions-policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()" },
       ],
     },
+    { source: "/owner", headers: [{ key: "x-robots-tag", value: "noindex, nofollow" }] },
   ],
   // Hides the round Next.js badge during development. Errors still appear.
   devIndicators: false,

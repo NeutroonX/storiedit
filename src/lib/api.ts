@@ -54,10 +54,16 @@ export async function searchFilms(query: string, signal?: AbortSignal): Promise<
   return { exactOnly: true, results };
 }
 
-const post = <T>(path: string, body: unknown) => get<T>(path, undefined, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+const send = <T>(method: "POST" | "DELETE", path: string, body: unknown) => get<T>(path, undefined, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
-/** "listed" while the site cannot send email yet: the address is kept, and the code comes later. */
-export const askInvite = (email: string) => post<{ status: "sent" | "listed" }>("/api/invite/join", { email });
-export const enterCode = (code: string) => post<{ status: "in" }>("/api/invite/redeem", { code });
+/** "listed" while the owner has yet to decide, or the site cannot send email: the code comes later. */
+export const askInvite = (email: string) => send<{ status: "sent" | "listed" }>("POST", "/api/invite/join", { email });
+export const enterCode = (code: string) => send<{ status: "in" }>("POST", "/api/invite/redeem", { code });
+
+export const openOwnerPage = (code: string) => send<{ status: "in" }>("POST", "/api/owner/session", { code });
+export const closeOwnerPage = (everywhere: boolean) => send<{ status: "out" }>("DELETE", "/api/owner/session", { everywhere });
+
+export type InviteDecision = { action: "approve" | "decline"; id: string } | { action: "auto"; on: boolean };
+export const decideInvite = (decision: InviteDecision) => send<{ status: "done" }>("POST", "/api/owner/invites", decision);
 
 export const fetchOwnerReport = (signal?: AbortSignal) => get<OwnerReport>("/api/owner", signal);

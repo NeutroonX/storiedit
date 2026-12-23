@@ -1,11 +1,14 @@
-/** The first master code also opens the owner's page. */
+/** How visits made with the first master code are marked. The same code signs in to the owner's page. */
 export const OWNER = "master-1";
 
 /** What the owner's page shows. */
 export interface OwnerReport {
   connected: boolean;
   totals: { visits: number; people: number; errors: number };
-  people: { invite: string; email: string; joinedAt: string; sentAt: string | null; usedAt: string | null }[];
+  /** Codes go out by themselves, without the owner. */
+  auto: boolean;
+  people: { id: string; invite: string; email: string; joinedAt: string; sentAt: string | null; usedAt: string | null; status: "waiting" | "declined" | "sent" }[];
+  signIns: SignIn[];
   errors: { id: number; at: string; name: string; page: string | null; detail: { stack?: string; while?: string } | null; visit: Visit | null }[];
   visits: (Visit & { id: string; started_at: string; seen_at: string; ip: string | null; region: string | null })[];
   /** Both reach back 90 days, newest first. */
@@ -13,6 +16,13 @@ export interface OwnerReport {
   clicks: Happening[];
   usage: { kind: "page" | "action"; name: string; times: number; visits: number }[];
   speed: { name: string; samples: number; value: number }[];
+}
+
+export interface SignIn {
+  at: string;
+  ok: boolean;
+  device: string;
+  place: string | null;
 }
 
 export interface Happening {

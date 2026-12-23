@@ -38,7 +38,7 @@ export function InviteForm() {
   const busy = current.isPending || enter.isSuccess;
   const value = asking ? email : code;
   const note = asking
-    ? ask.data?.status === "listed" ? "You are on the list. Your code will come by email." : "Your code comes by email. We never share your address."
+    ? ask.data?.status === "listed" ? "You are on the list. Once you are let in, your code comes by email." : "New people are let in a few at a time. Your code comes by email."
     : ask.data?.status === "sent" ? "Check your inbox and spam folder. Your code works once." : "Your code works once, and this browser stays unlocked.";
 
   return (

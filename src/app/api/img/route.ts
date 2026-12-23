@@ -10,7 +10,7 @@ const SIZES = new Set([96, 240, 480, 960, 1440, 2160]);
 const MAX_BYTES = 12 * 1024 * 1024;
 const HEADERS = {
   "content-type": "image/webp",
-  "cache-control": "public, max-age=2592000, immutable",
+  "cache-control": "public, max-age=2592000, s-maxage=2592000, immutable",
   "x-content-type-options": "nosniff",
 };
 
@@ -48,7 +48,20 @@ async function download(url: string): Promise<ArrayBuffer> {
   });
   if (!/^image\/(jpeg|png|webp|avif)/.test(res.headers.get("content-type") ?? "")) throw new NotAPicture(415, "That address is not an image.");
   if (Number(res.headers.get("content-length") ?? 0) > MAX_BYTES) throw new NotAPicture(413, "That image is too large.");
-  return res.arrayBuffer();
+  // The header can be missing or wrong, so what arrives is counted as well.
+  const parts: Uint8Array<ArrayBuffer>[] = [];
+  let size = 0;
+  const reader = res.body?.getReader();
+  for (let next = await reader?.read(); next && !next.done; next = await reader?.read()) {
+    const part = next.value;
+    size += part.length;
+    if (size > MAX_BYTES) {
+      void reader?.cancel();
+      throw new NotAPicture(413, "That image is too large.");
+    }
+    parts.push(part);
+  }
+  return new Blob(parts).arrayBuffer();
 }
 
 function originalOf(url: string): Promise<ArrayBuffer> {

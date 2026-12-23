@@ -1,25 +1,25 @@
-import { cookies } from "next/headers";
 import { MAKER_CLICK } from "@/lib/maker";
-import { OWNER, type OwnerReport } from "@/lib/owner";
-import { errorResponse } from "@/lib/server/http";
-import { nameOf, type Invite, type Person } from "@/lib/server/invite/invites";
-import { checkPass, gateSecret, PASS } from "@/lib/server/invite/pass";
+import type { OwnerReport } from "@/lib/owner";
+import { isAuto, nameOf, statusOf, type Invite, type Person } from "@/lib/server/invite/invites";
+import { readLog } from "@/lib/server/owner";
+import { asOwner } from "@/lib/server/owner-guard";
 import { database } from "@/lib/server/supabase";
 
 const PRIVATE = { headers: { "cache-control": "private, no-store" } };
 
-export async function GET() {
-  const secret = gateSecret();
-  const pass = (await cookies()).get(PASS)?.value;
-  if (!secret || checkPass(secret, pass).who !== OWNER) return errorResponse("This page opens with the owner's code.", 403);
+const EMPTY: OwnerReport = {
+  connected: false, auto: true, totals: { visits: 0, people: 0, errors: 0 }, people: [], signIns: [], errors: [], visits: [], diaries: [], clicks: [], usage: [], speed: [],
+};
 
+export function GET() {
+  return asOwner(async (store) => {
   const ask = database();
-  const empty: OwnerReport = { connected: false, totals: { visits: 0, people: 0, errors: 0 }, people: [], errors: [], visits: [], diaries: [], clicks: [], usage: [], speed: [] };
-  if (!ask) return Response.json(empty, PRIVATE);
+  if (!ask || !store) return Response.json(EMPTY, PRIVATE);
 
   const rows = async <T>(path: string) => (await ask(path)).rows as T[];
-  try {
-    const [people, codes, totals, errors, visits, diaries, clicks, usage, speed] = await Promise.all([
+    const [auto, { signIns }, people, codes, totals, errors, visits, diaries, clicks, usage, speed] = await Promise.all([
+      isAuto(store),
+      readLog(store),
       rows<{ path: string; data: Person }>("records?select=path,data&path=like.people/*&limit=1000"),
       rows<{ path: string; data: Invite }>("records?select=path,data&path=like.codes/*&limit=1000"),
       rows<OwnerReport["totals"]>("week_totals"),
@@ -34,11 +34,13 @@ export async function GET() {
     for (const { data } of codes) if (data.usedAt && data.usedAt > (used.get(data.person) ?? "")) used.set(data.person, data.usedAt);
     const report: OwnerReport = {
       connected: true,
-      totals: totals[0] ?? empty.totals,
+      auto,
+      signIns,
+      totals: totals[0] ?? EMPTY.totals,
       people: people
-        .map(({ path, data: { email, joinedAt, sentAt } }) => {
+        .map(({ path, data }) => {
           const id = path.slice("people/".length, -".json".length);
-          return { invite: nameOf(id), email, joinedAt, sentAt, usedAt: used.get(id) ?? null };
+          return { id, invite: nameOf(id), email: data.email, joinedAt: data.joinedAt, sentAt: data.sentAt, usedAt: used.get(id) ?? null, status: statusOf(data) };
         })
         .sort((a, b) => b.joinedAt.localeCompare(a.joinedAt)),
       errors,
@@ -49,8 +51,5 @@ export async function GET() {
       speed,
     };
     return Response.json(report, PRIVATE);
-  } catch (error) {
-    console.error("The owner's page could not be filled.", error instanceof Error ? error.message : error);
-    return errorResponse("The database is not answering. Try again in a minute.", 502);
-  }
+  });
 }

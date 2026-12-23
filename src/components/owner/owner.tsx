@@ -8,22 +8,25 @@ import { Footer } from "@/components/app/footer";
 import { TopBar } from "@/components/app/top-bar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ApiError, enterCode, fetchOwnerReport } from "@/lib/api";
+import { ApiError, closeOwnerPage, fetchOwnerReport, openOwnerPage } from "@/lib/api";
 import { download } from "@/lib/card/export";
 import { toCsv } from "@/lib/csv";
 import { MAKER } from "@/lib/maker";
 import { OWNER, type OwnerReport, type Visit } from "@/lib/owner";
 import { explain } from "@/lib/words";
+import { Invites } from "./invites";
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : null);
 
 export function Owner() {
   const report = useQuery({ queryKey: ["owner"], queryFn: ({ signal }) => fetchOwnerReport(signal), staleTime: 0 });
   const shut = report.error instanceof ApiError && report.error.status === 403;
+  // Signed out, or half a day has passed: what was loaded before must not stay on screen.
+  const data = shut ? undefined : report.data;
   return (
     <div className="pb-(--nav-space)">
       <TopBar>
-        {report.data?.connected && (
+        {data?.connected && (
           <Button variant="glass" size="icon" aria-label="Load again" disabled={report.isFetching} onClick={() => report.refetch()}>
             <RefreshCw aria-hidden className={cn(report.isFetching && "animate-spin motion-reduce:animate-none")} />
           </Button>
@@ -34,8 +37,8 @@ export function Owner() {
         {report.isPending && <p role="status" className="mt-6 text-quiet">Loading…</p>}
         {shut && <OwnerCode onOpen={() => report.refetch()} />}
         {report.isError && !shut && <p role="alert" className="mt-6 text-destructive">{explain(report.error)}</p>}
-        {report.data && !report.data.connected && <p className="mt-6 max-w-lg text-quiet">The database is not connected yet, so there is nothing to show.</p>}
-        {report.data?.connected && <Report report={report.data} />}
+        {data && !data.connected && <p className="mt-6 max-w-lg text-quiet">The database is not connected yet, so there is nothing to show.</p>}
+        {data?.connected && <Report report={data} onChange={() => report.refetch()} />}
       </main>
       <Footer />
     </div>
@@ -44,7 +47,7 @@ export function Owner() {
 
 function OwnerCode({ onOpen }: { onOpen: () => void }) {
   const [code, setCode] = useState("");
-  const enter = useMutation({ mutationFn: enterCode, onSuccess: onOpen });
+  const enter = useMutation({ mutationFn: openOwnerPage, onSuccess: onOpen });
   return (
     <form
       className="mt-6 max-w-md"
@@ -53,9 +56,9 @@ function OwnerCode({ onOpen }: { onOpen: () => void }) {
         if (code.trim()) enter.mutate(code);
       }}
     >
-      <p className="mb-5 text-quiet">This page opens with your first master code.</p>
+      <p className="mb-5 text-quiet">Enter the owner’s code. It opens this page for 12 hours.</p>
       <div className="flex gap-2">
-        <Input value={code} onChange={(event) => setCode(event.target.value)} aria-label="Owner's code" autoComplete="off" autoCapitalize="characters" spellCheck={false} className="h-13" />
+        <Input type="password" value={code} onChange={(event) => setCode(event.target.value)} aria-label="Owner's code" autoComplete="current-password" spellCheck={false} className="h-13" />
         <Button type="submit" disabled={enter.isPending || !code.trim()} className="h-13">Open</Button>
       </div>
       {enter.isError && <p role="alert" className="mt-3 text-sm text-destructive">{explain(enter.error)}</p>}
@@ -63,7 +66,7 @@ function OwnerCode({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-function Report({ report }: { report: OwnerReport }) {
+function Report({ report, onChange }: { report: OwnerReport; onChange: () => Promise<unknown> }) {
   const emails = new Map(report.people.map((person) => [person.invite, person.email]));
   const name = (invite: string | null) => (invite === OWNER ? "You" : (emails.get(invite ?? "") ?? "Guest"));
   const diaries = usernames(report.diaries);
@@ -72,6 +75,7 @@ function Report({ report }: { report: OwnerReport }) {
   const openedIn = new Map<string, string[]>();
   for (const { visit, name: diary } of report.diaries) openedIn.set(visit, [...new Set([...(openedIn.get(visit) ?? []), `@${diary}`])]);
   const used = report.people.filter((person) => person.usedAt).length;
+  const sentTo = (person: OwnerReport["people"][number]) => (person.status === "waiting" ? "Waiting for you" : person.status === "declined" ? "Declined" : when(person.sentAt));
 
   return (
     <>
@@ -81,6 +85,8 @@ function Report({ report }: { report: OwnerReport }) {
         <Figure label="Visits in 7 days" value={report.totals.visits} />
         <Figure label="Errors in 7 days" value={report.totals.errors} />
       </dl>
+
+      <Invites report={report} onChange={onChange} />
 
       <Section
         title="People"
@@ -95,7 +101,7 @@ function Report({ report }: { report: OwnerReport }) {
           </Button>
         }
       >
-        <Table head={["Email", "Letterboxd", "Asked", "Code sent", "Code used"]} rows={report.people.map((person) => [person.email, openedBy(person.invite) || "None yet", when(person.joinedAt), when(person.sentAt) ?? "Not sent", when(person.usedAt) ?? "Not yet"])} />
+        <Table head={["Email", "Letterboxd", "Asked", "Code sent", "Code used"]} rows={report.people.map((person) => [person.email, openedBy(person.invite) || "None yet", when(person.joinedAt), sentTo(person), when(person.usedAt) ?? "Not yet"])} />
       </Section>
 
       <Section title="Letterboxd usernames" empty={!diaries.length && "Nobody has opened a diary yet."}>
@@ -165,7 +171,23 @@ function Report({ report }: { report: OwnerReport }) {
         <p className="mb-3 text-quiet">Three out of four visits were at least this fast in the last 7 days.</p>
         <Table head={["Measure", "Value", "Measured"]} rows={report.speed.map(({ name: measure, value, samples }) => [SPEED[measure] ?? measure, measure === "CLS" ? value.toFixed(2) : `${(value / 1000).toFixed(2)} s`, `${samples} times`])} />
       </Section>
+
+      <Section title="Sign-ins to this page" empty={!report.signIns.length && "None yet."} action={<SignOut onOut={onChange} />}>
+        <p className="mb-3 text-quiet">If you see one that was not you, sign out everywhere and ask for a new owner’s code.</p>
+        <Table head={["Result", "When", "Device", "Place"]} rows={report.signIns.map((item) => [item.ok ? "Opened" : "Wrong code", when(item.at), item.device, item.place ?? "Unknown place"])} />
+      </Section>
     </>
+  );
+}
+
+function SignOut({ onOut }: { onOut: () => Promise<unknown> }) {
+  const out = useMutation({ mutationFn: closeOwnerPage, onSuccess: onOut });
+  return (
+    <div className="flex flex-wrap justify-end gap-2">
+      <Button variant="glass" disabled={out.isPending} onClick={() => out.mutate(false)}>Sign out</Button>
+      <Button variant="glass" disabled={out.isPending} onClick={() => out.mutate(true)}>Sign out everywhere</Button>
+      {out.isError && <p role="alert" className="w-full text-right text-sm text-destructive">{explain(out.error)}</p>}
+    </div>
   );
 }
 

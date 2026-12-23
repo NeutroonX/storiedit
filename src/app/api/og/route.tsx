@@ -28,6 +28,6 @@ export async function GET(request: Request) {
         </div>
       </div>
     ),
-    { width: 1200, height: 630, headers: { "cache-control": "public, max-age=604800, immutable" } },
+    { width: 1200, height: 630, headers: { "cache-control": "public, max-age=604800, s-maxage=604800, immutable" } },
   );
 }

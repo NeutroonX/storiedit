@@ -56,17 +56,21 @@ flowchart LR
 
 | Route | Job |
 | --- | --- |
-| `/api/invite/join` | Adds an email to the waitlist and sends a one-time code |
+| `/api/invite/join` | Adds an email to the waitlist |
 | `/api/invite/redeem` | Uses up a code and unlocks the browser |
 | `/api/telemetry` | Checks and saves visits and error reports |
 | `/api/owner` | The waitlist and reports, for the owner only |
+| `/api/owner/invites` | Approves or declines someone, or lets codes go out by themselves |
+| `/api/owner/session` | The owner's sign-in and sign-out |
 | `/api/diary/[user]` | RSS feed to JSON |
 | `/api/film` | Film details and artwork, cached for weeks |
 | `/api/search` | Exact-title film lookup |
 | `/api/img` | Resizes artwork to WebP with sharp, from an allowlist of hosts |
 | `/api/og` | Link preview images |
 
-**Invites.** The site can run invite-only, without passwords or accounts. A visitor leaves an email and gets a random code that works once. Only a hash of the code is kept, and using it is a conditional write, so two people entering the same code at the same moment cannot both get in. The browser then holds a signed, HTTP-only cookie, which the proxy checks before any page or data. Cards shared by link stay open to everyone.
+**Invites.** The site can run invite-only, without passwords or accounts. A visitor leaves an email and waits until the owner approves it, or gets a code at once when the owner has turned that on. The code is random and works once. Only a hash of the code is kept, and using it is a conditional write, so two people entering the same code at the same moment cannot both get in. The browser then holds a signed, HTTP-only cookie, which the proxy checks before any page or data. Cards shared by link stay open to everyone.
+
+**Security.** The owner's page has its own sign-in: a signed, HTTP-only, same-site cookie that lasts half a day, is only sent to the owner's routes, and can be ended everywhere at once. Sign-ins and wrong codes are listed on the page. The proxy refuses changes that another site started, oversized requests and known probes, and limits each visitor, counting an IPv6 block as one. Every input goes through a schema, a strict content policy limits what a page may load, and the database answers only to the server.
 
 **Cards.** A template turns a film into a list of layers, and one renderer paints them to a canvas. Adding a layout means writing one function in `src/lib/card/templates`.
 
