@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { PosterImage } from "@/components/app/poster-image";
+import { TmdbKeyPrompt } from "@/components/app/tmdb-key";
 import { SegmentedControl } from "@/components/segmented-control";
 import { Button } from "@/components/ui/button";
 import type { Card } from "@/hooks/use-card";
@@ -174,6 +175,7 @@ export function ArtPanel({ subject, card, slot, onSlot, background, edits }: Pro
       {behind && <BackgroundPicker label="Drawn backgrounds" current={current} tints={card.tints} onPick={choose} />}
       {stills.length > 0 && <Pictures {...groups[1]} current={current} onPick={choose} />}
       {behind && posters.length > 0 && <Pictures {...groups[0]} current={current} onPick={choose} />}
+      <TmdbKeyPrompt />
       {!isPending && !posters.length && !stills.length && <p className="text-quiet">{t("No artwork was found for this film. Upload your own, or borrow from another film.")}</p>}
 
       {background?.type === "art" && (

@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { errorResponse, fetchUpstream } from "@/lib/server/http";
+import { errorResponse, fetchUpstream, UpstreamError } from "@/lib/server/http";
 
 /**
  * Artwork at the size a place needs, as WebP. It comes from this address so
@@ -29,6 +29,37 @@ function keep(key: string, bytes: Uint8Array<ArrayBuffer>) {
   }
 }
 
+/** Originals on their way or just arrived. One film asks for the same picture in several sizes at once. */
+const originals = new Map<string, Promise<ArrayBuffer>>();
+const KEEP_ORIGINAL_MS = 20_000;
+
+class NotAPicture extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+async function download(url: string): Promise<ArrayBuffer> {
+  const ask = () => fetchUpstream(url, { redirect: "error" });
+  // Hosts drop the odd request. One that ran out of time is not asked again, since someone is waiting.
+  const res = await ask().catch((error) => {
+    if (error instanceof UpstreamError && error.status >= 500 && error.status !== 504) return ask();
+    throw error;
+  });
+  if (!/^image\/(jpeg|png|webp|avif)/.test(res.headers.get("content-type") ?? "")) throw new NotAPicture(415, "That address is not an image.");
+  if (Number(res.headers.get("content-length") ?? 0) > MAX_BYTES) throw new NotAPicture(413, "That image is too large.");
+  return res.arrayBuffer();
+}
+
+function originalOf(url: string): Promise<ArrayBuffer> {
+  const known = originals.get(url);
+  if (known) return known;
+  const original = download(url);
+  originals.set(url, original);
+  original.then(() => setTimeout(() => originals.delete(url), KEEP_ORIGINAL_MS), () => originals.delete(url));
+  return original;
+}
+
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const raw = params.get("u") ?? "";
@@ -49,16 +80,15 @@ export async function GET(request: Request) {
   }
 
   try {
-    const res = await fetchUpstream(url.href, { redirect: "error" });
-    if (!/^image\/(jpeg|png|webp|avif)/.test(res.headers.get("content-type") ?? "")) return errorResponse("That address is not an image.", 415);
-    if (Number(res.headers.get("content-length") ?? 0) > MAX_BYTES) return errorResponse("That image is too large.", 413);
-    const picture = sharp(await res.arrayBuffer(), { limitInputPixels: 40_000_000 }).resize(size, size, { fit: "inside", withoutEnlargement: true });
+    const picture = sharp(await originalOf(url.href), { limitInputPixels: 40_000_000 }).resize(size, size, { fit: "inside", withoutEnlargement: true });
     // A blurred thumbnail stretched over the screen looks the same as blurring there, and costs the phone nothing.
     const output = await (soft ? picture.blur(size / 24) : picture).webp({ quality: soft ? 70 : 84 }).toBuffer();
     const bytes = new Uint8Array(output);
     keep(key, bytes);
     return new Response(bytes, { headers: HEADERS });
-  } catch {
-    return errorResponse("The image could not be loaded.", 502);
+  } catch (error) {
+    if (error instanceof NotAPicture) return errorResponse(error.message, error.status);
+    const gone = error instanceof UpstreamError && (error.status === 404 || error.status === 410);
+    return errorResponse("The image could not be loaded.", gone ? 404 : 502);
   }
 }

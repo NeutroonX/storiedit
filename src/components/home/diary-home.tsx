@@ -8,6 +8,7 @@ import { Fact } from "@/components/app/chip";
 import { PosterImage } from "@/components/app/poster-image";
 import { Stars } from "@/components/app/stars";
 import { TitleArt } from "@/components/app/title-art";
+import { TmdbKeyPrompt } from "@/components/app/tmdb-key";
 import { TopBar } from "@/components/app/top-bar";
 import { DiaryPoster } from "@/components/diary/diary-poster";
 import { Button } from "@/components/ui/button";
@@ -78,6 +79,8 @@ export function DiaryHome({ library }: { library: Library }) {
             ))}
           </ul>
         </section>
+
+        <TmdbKeyPrompt canPutOff className="mx-auto mt-10 max-w-7xl px-5 sm:px-8 *:max-w-xl" />
 
         {ROWS.map((id) => <Row key={id} id={id} films={films.filter(SHELVES[id].test)} />)}
 

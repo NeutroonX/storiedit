@@ -6,10 +6,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { useCard } from "@/hooks/use-card";
-import { useScene } from "@/hooks/use-scene";
+import { useSceneState } from "@/hooks/use-scene";
 import { useT } from "@/hooks/use-t";
 import { useRoom } from "@/hooks/use-tints";
 import type { Edits, Layer } from "@/lib/card/types";
+import { isComplete } from "@/lib/card/art";
 import { editsKey, nameOf, useStudio, type Subject } from "@/lib/store/studio";
 import { ArtPanel, type Slot } from "./art-panel";
 import { CardEditor } from "./card-editor";
@@ -39,11 +40,13 @@ const PREVIEW = 1440;
 export function Studio() {
   const ready = useStudio((state) => state.ready);
   const subject = useStudio((state) => state.subject);
-  const [choosing, setChoosing] = useState(false);
+  const opened = useStudio((state) => state.opened);
+  /** The card another film is being chosen for. Next.js keeps this page alive when it is left, so a new card must end that. */
+  const [choosing, setChoosing] = useState<number | null>(null);
 
   if (!ready) return <main aria-busy className="min-h-dvh" />;
-  if (!subject || choosing) return <FilmPicker onDone={() => setChoosing(false)} canCancel={subject !== null} />;
-  return <Workbench subject={subject} onChange={() => setChoosing(true)} />;
+  if (!subject || choosing === opened) return <FilmPicker onDone={() => setChoosing(null)} canCancel={subject !== null} />;
+  return <Workbench key={opened} subject={subject} onChange={() => setChoosing(opened)} />;
 }
 
 function Workbench({ subject, onChange }: { subject: Subject; onChange: () => void }) {
@@ -61,10 +64,11 @@ function Workbench({ subject, onChange }: { subject: Subject; onChange: () => vo
   useRoom(card.tint, card.poster);
 
   const { template, format } = design;
-  const base = useScene(useCallback(() => compose(template, format, PREVIEW), [compose, template, format]));
+  const { scene: base, loading, retry } = useSceneState(useCallback(() => compose(template, format, PREVIEW), [compose, template, format]));
   const edits = design.edits[editsKey(design)] ?? NO_EDITS;
   const scene = useMemo(() => base && { ...base, edits }, [base, edits]);
   const layers = scene?.layers ?? [];
+  const arriving = loading ? "loading" : scene && !isComplete(scene.layers, scene.art) ? "missing" : null;
   const layer = layers.find((item) => item.id === selected) ?? null;
   const background = layers.find((item) => item.id === "art");
 
@@ -116,7 +120,7 @@ function Workbench({ subject, onChange }: { subject: Subject; onChange: () => vo
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col px-5 pt-1 pb-4 lg:px-10 lg:pb-8">
-        <CardEditor scene={scene} label={t("Card for {title}", { title: name })} selected={layer} onSelect={select} playing={playing} onEnded={() => setPlaying(false)} />
+        <CardEditor scene={scene} label={t("Card for {title}", { title: name })} arriving={arriving} onRetry={retry} selected={layer} onSelect={select} playing={playing} onEnded={() => setPlaying(false)} />
       </div>
 
       <aside className="glass-bar flex min-h-0 flex-col max-lg:rounded-t-4xl lg:mr-6 lg:mb-6 lg:rounded-4xl">

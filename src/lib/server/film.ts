@@ -3,21 +3,14 @@ import type { FilmDetails, FilmRef } from "@/lib/film/types";
 import { slugify } from "@/lib/film/slug";
 import { withMoreArt } from "./artwork";
 import { getFilmPage, resolveShortLink } from "./letterboxd";
-import { getTmdbFilm, hasTmdb, matchTmdb } from "./tmdb";
 
-/** Details from TMDB when a key is configured, otherwise the film's public page. */
+/** Details from the film's public page. TMDB is asked by the browser, with the reader's own key: see `lib/tmdb.ts`. */
 export async function findFilm(ref: FilmRef, uri: string | null): Promise<FilmDetails | null> {
   const film = await lookUp(ref, uri);
   return film && withMoreArt(film);
 }
 
 async function lookUp(ref: FilmRef, uri: string | null): Promise<FilmDetails | null> {
-  if (hasTmdb()) {
-    const id = ref.tmdbId ?? (await matchTmdb(ref.title, ref.year).catch(() => null));
-    const film = id ? await getTmdbFilm(id, ref.tmdbType ?? "movie") : null;
-    if (film) return { ...film, slug: ref.slug };
-  }
-
   const slug = ref.slug ?? (uri ? await resolveShortLink(uri).catch(() => null) : null);
   if (slug) return getFilmPage(slug);
   return guessFilmPage(ref.title, ref.year);

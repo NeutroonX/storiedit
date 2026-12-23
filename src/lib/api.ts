@@ -1,4 +1,5 @@
-import type { DiaryEntry, FilmDetails, FilmRef, Library } from "@/lib/film/types";
+import type { DiaryEntry, FilmDetails, Library } from "@/lib/film/types";
+import { filmFromTmdb, searchTmdb, type SearchHit } from "@/lib/tmdb";
 
 export class ApiError extends Error {
   constructor(
@@ -29,6 +30,8 @@ export const fetchDiary = (username: string, signal?: AbortSignal) =>
 const DETAILS_VERSION = "2";
 
 export async function fetchFilm(entry: DiaryEntry, signal?: AbortSignal): Promise<FilmDetails> {
+  const full = await filmFromTmdb(entry, signal);
+  if (full) return full;
   const query = new URLSearchParams({ v: DETAILS_VERSION });
   for (const key of ["title", "year", "slug", "tmdbId", "tmdbType", "uri"] as const) {
     if (entry[key] !== null) query.set(key, String(entry[key]));
@@ -40,8 +43,12 @@ export async function fetchFilm(entry: DiaryEntry, signal?: AbortSignal): Promis
 export interface SearchResponse {
   /** True without a TMDB key, when only full titles can be matched. */
   exactOnly: boolean;
-  results: (FilmRef & { poster: string | null })[];
+  results: SearchHit[];
 }
 
-export const searchFilms = (query: string, signal?: AbortSignal) =>
-  get<SearchResponse>(`/api/search?q=${encodeURIComponent(query)}`, signal);
+export async function searchFilms(query: string, signal?: AbortSignal): Promise<SearchResponse> {
+  const hits = await searchTmdb(query, signal);
+  if (hits) return { exactOnly: false, results: hits };
+  const { results } = await get<Pick<SearchResponse, "results">>(`/api/search?q=${encodeURIComponent(query)}`, signal);
+  return { exactOnly: true, results };
+}

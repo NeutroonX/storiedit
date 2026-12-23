@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api";
 import { useLibrary } from "@/lib/store/library";
 import { useSettings } from "@/lib/store/settings";
 import { useStudio } from "@/lib/store/studio";
+import { useTmdbKey } from "@/lib/store/tmdb-key";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(
@@ -24,6 +25,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
+    // The key first, so that the first films looked up already use it.
+    void useTmdbKey.persist.rehydrate();
     void useLibrary.persist.rehydrate();
     void useStudio.persist.rehydrate();
     void useSettings.persist.rehydrate();

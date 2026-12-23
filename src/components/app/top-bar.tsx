@@ -20,7 +20,7 @@ export function TopBar({ back = false, children }: { back?: boolean; children?: 
           <ChevronLeft aria-hidden />
         </Button>
       ) : (
-        <Link href="/" className="display rounded-lg text-xl">Reelroom</Link>
+        <Link href="/" className="display rounded-lg text-xl [word-spacing:0.12em]">Storied IT</Link>
       )}
       <div className="ml-auto flex items-center gap-2">
         {children}

@@ -9,4 +9,4 @@ cd "$(dirname "$0")"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
 RUSTFLAGS="-C target-feature=+simd128,+bulk-memory -C link-arg=--export-memory" \
   cargo build --release --target wasm32-unknown-unknown
-cp "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/reelroom_engine.wasm" ../src/lib/engine/engine.wasm
+cp "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/storied_engine.wasm" ../src/lib/engine/engine.wasm

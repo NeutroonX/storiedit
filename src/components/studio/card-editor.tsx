@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { RotateCw } from "lucide-react";
+import { Loader2, RotateCw } from "lucide-react";
 import { CardCanvas } from "@/components/app/card-canvas";
+import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/use-t";
 import { editedBox, layerAt, NO_EDIT, paint, type Scene } from "@/lib/card/paint";
 import type { Layer, LayerEdit } from "@/lib/card/types";
@@ -11,6 +12,9 @@ import { useStudio } from "@/lib/store/studio";
 interface Props {
   scene: Scene | null;
   label: string;
+  /** What to say about pictures that are not on the card yet. */
+  arriving: "loading" | "missing" | null;
+  onRetry: () => void;
   selected: Layer | null;
   onSelect: (id: string | null) => void;
   playing: boolean;
@@ -71,7 +75,7 @@ function useBacking(frame: React.RefObject<HTMLDivElement | null>, ready: boolea
  * to resize and turn it. While a layer moves, it sits on a canvas of its own that only slides
  * over the rest, and the card is painted again once, on release.
  */
-export function CardEditor({ scene, label, selected, onSelect, playing, onEnded }: Props) {
+export function CardEditor({ scene, label, arriving, onRetry, selected, onSelect, playing, onEnded }: Props) {
   const t = useT();
   const frame = useRef<HTMLDivElement>(null);
   const base = useRef<HTMLCanvasElement>(null);
@@ -92,7 +96,13 @@ export function CardEditor({ scene, label, selected, onSelect, playing, onEnded 
     if (over.current) over.current.hidden = true;
   }, [scene]);
 
-  if (!scene) return <div aria-busy className="mx-auto aspect-9/16 min-h-0 w-auto flex-1 rounded-3xl bg-surface" />;
+  if (!scene) {
+    return (
+      <div aria-busy className="relative mx-auto aspect-9/16 min-h-0 w-auto flex-1 rounded-3xl bg-surface">
+        <Arriving state={arriving} onRetry={onRetry} />
+      </div>
+    );
+  }
   const { stage, edits, layers } = scene;
 
   const pointOf = (event: React.PointerEvent): Point => {
@@ -239,7 +249,7 @@ export function CardEditor({ scene, label, selected, onSelect, playing, onEnded 
 
   const handle = "pointer-events-auto absolute flex size-11 items-center justify-center";
   return (
-    <div className="flex min-h-0 flex-1 items-center justify-center [container-type:size]">
+    <div className="relative flex min-h-0 flex-1 items-center justify-center [container-type:size]">
       <div
         ref={frame}
         role="application"
@@ -271,6 +281,26 @@ export function CardEditor({ scene, label, selected, onSelect, playing, onEnded 
           </span>
         )}
       </div>
+      <Arriving state={arriving} onRetry={onRetry} />
+    </div>
+  );
+}
+
+/** Says when a picture is slow, or did not come at all. */
+function Arriving({ state, onRetry }: { state: Props["arriving"]; onRetry: () => void }) {
+  const t = useT();
+  return (
+    <div role="status" className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center">
+      {state === "loading" && (
+        // Most pictures arrive before this fades in.
+        <span className="arriving flex items-center gap-2 rounded-full border bg-black px-4 py-2.5 text-sm font-medium"><Loader2 aria-hidden className="size-4 animate-spin" />{t("Loading artwork")}</span>
+      )}
+      {state === "missing" && (
+        <span className="pointer-events-auto flex items-center gap-3 rounded-full border bg-black py-1 pr-1 pl-4 text-sm font-medium">
+          {t("Some artwork did not load.")}
+          <Button className="h-9 px-4 text-sm" onClick={onRetry}>{t("Try again")}</Button>
+        </span>
+      )}
     </div>
   );
 }

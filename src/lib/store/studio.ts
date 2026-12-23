@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { NO_EDIT } from "@/lib/card/paint";
 import { PLAIN, type Style } from "@/lib/card/style";
-import { TEMPLATES, templateIds, type SubjectKind, type TemplateId } from "@/lib/card/templates";
+import { templateIds, type SubjectKind, type TemplateId } from "@/lib/card/templates";
 import type { Edits, Extra, FormatId, LayerEdit, Wording } from "@/lib/card/types";
 import { findLook, type LookId } from "@/lib/engine/grade";
 import type { DiaryEntry } from "@/lib/film/types";
@@ -43,9 +43,12 @@ interface Snapshot {
 
 interface StudioState extends Snapshot {
   ready: boolean;
+  /** Goes up with every card that is opened, so the studio can tell a new card from a changed one. */
+  opened: number;
   past: Snapshot[];
   future: Snapshot[];
   looks: SavedLook[];
+  /** Opens a new card with every setting at its default, whatever the last card looked like. */
   start: (subject: Subject, design?: Partial<Pick<Design, "template" | "poster" | "still" | "ground">>) => void;
   /** Changes sharing a `merge` key collapse into one undo step, so a drag is undone at once. */
   update: (patch: Partial<Design>, merge?: string) => void;
@@ -111,14 +114,13 @@ export const useStudio = create<StudioState>()(
         subject: null,
         design: FRESH,
         ready: false,
+        opened: 0,
         past: [],
         future: [],
         looks: [],
         start: (subject, wanted) => {
-          const { design } = get();
-          const kinds = kindsFor(subject);
-          const template = kinds.includes(TEMPLATES[design.template].kind) ? design.template : templateIds(kinds[0])[0];
-          set({ subject, past: [], future: [], design: { ...FRESH, ...lookOf(design), format: design.format, template, ...wanted } });
+          const template = subject.kind === "set" ? templateIds("set")[0] : FRESH.template;
+          set({ subject, opened: get().opened + 1, past: [], future: [], design: { ...FRESH, template, ...wanted } });
         },
         update: change,
         editLayer: (id, patch, merge) =>

@@ -73,6 +73,6 @@ function LookSample({ src, grade, className }: { src: string | null; grade: Grad
     canvas.current.width = data.width;
     canvas.current.height = data.height;
     canvas.current.getContext("2d")!.drawImage(data, 0, 0);
-  }, [data]);
-  return <canvas ref={canvas} aria-hidden className={cn("block aspect-square w-full rounded-2xl bg-surface object-cover outline-2 outline-offset-2 transition-[outline-color]", className)} />;
+  }, [data, src]);
+  return <canvas key={src} ref={canvas} aria-hidden className={cn("block aspect-square w-full rounded-2xl bg-surface object-cover outline-2 outline-offset-2 transition-[outline-color]", className)} />;
 }

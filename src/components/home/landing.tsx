@@ -6,11 +6,13 @@ import { useMemo, useState } from "react";
 import { cn } from "cn";
 import { DiaryForm } from "@/components/app/diary-form";
 import { LiveCard } from "@/components/app/live-card";
+import { MadeBy } from "@/components/app/made-by";
 import { PosterImage } from "@/components/app/poster-image";
 import { TopBar } from "@/components/app/top-bar";
 import { useT } from "@/hooks/use-t";
 import { useRoom, useTints } from "@/hooks/use-tints";
 import { TEMPLATES, templateIds, type FilmTemplateId } from "@/lib/card/templates";
+import { MAKER } from "@/lib/maker";
 import type { FilmSubject } from "@/lib/card/types";
 import { entryFromFilm } from "@/lib/film/entry";
 import type { FilmDetails } from "@/lib/film/types";
@@ -45,7 +47,7 @@ export function Landing({ films }: { films: FilmDetails[] }) {
             <h1 className="display text-[clamp(2.75rem,6.4vw,5.75rem)]">{t("Your diary, made for the big screen")}</h1>
             <p className="mt-5 mb-8 max-w-md text-lg text-quiet max-lg:mx-auto">{t("Turn a Letterboxd diary into story cards, short videos and a year in film.")}</p>
             <div className="flex max-lg:justify-center">
-              <DiaryForm />
+              <DiaryForm example={MAKER.username} />
             </div>
           </div>
           {subject && (
@@ -89,7 +91,8 @@ export function Landing({ films }: { films: FilmDetails[] }) {
         </section>
       </main>
       <footer className="mx-auto mt-20 max-w-7xl px-5 text-sm text-quiet sm:px-8">
-        <p className="max-w-2xl">{t("Reelroom is independent and not affiliated with Letterboxd. Film artwork belongs to its owners. This product uses the TMDB API but is not endorsed or certified by TMDB.")}</p>
+        <MadeBy className="mb-3 text-base" />
+        <p className="max-w-2xl">{t("Storied IT is independent and not affiliated with Letterboxd. Film artwork belongs to its owners. This product uses the TMDB API but is not endorsed or certified by TMDB.")}</p>
       </footer>
     </div>
   );

@@ -24,7 +24,7 @@ export async function GET(request: Request) {
         <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
           <div style={{ display: "flex", fontSize: card.title.length > 28 ? 68 : 96, lineHeight: 1.02, letterSpacing: "-0.03em", color: tint }}>{card.title}</div>
           {card.handle && <div style={{ display: "flex", marginTop: 26, fontSize: 34, color: ink }}>{`@${card.handle}`}</div>}
-          <div style={{ display: "flex", marginTop: 10, fontSize: 28, color: dim }}>Reelroom</div>
+          <div style={{ display: "flex", marginTop: 10, fontSize: 28, color: dim }}>Storied IT</div>
         </div>
       </div>
     ),

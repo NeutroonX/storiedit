@@ -1,4 +1,4 @@
-/* Reelroom's look: true black, so an AMOLED screen is switched off wherever there is no picture.
+/* Storied IT's look: true black, so an AMOLED screen is switched off wherever there is no picture.
  * Panels are black with a hairline edge, and white marks what is active. Other themes light the room.
  * Card templates hold their own canvas colours, worked out per film in lib/card/color.ts.
  */
@@ -212,6 +212,16 @@
     position: absolute;
     inset: 0;
     background: var(--light);
+  }
+}
+
+.arriving {
+  animation: arrive 200ms 400ms both;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
   }
 }
 

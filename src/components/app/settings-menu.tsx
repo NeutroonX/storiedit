@@ -1,11 +1,13 @@
 "use client";
 
-import { Check, Palette } from "lucide-react";
+import { Check, Settings } from "lucide-react";
 import { SegmentedControl } from "@/components/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useT } from "@/hooks/use-t";
 import type { Locale } from "@/lib/i18n";
+import { MadeBy } from "./made-by";
+import { TmdbKeyForm } from "./tmdb-key";
 import { THEMES, useSettings, type ThemeId } from "@/lib/store/settings";
 
 const LANGUAGES = [
@@ -19,11 +21,11 @@ export function SettingsMenu() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="glass" size="icon" aria-label={t("Theme and language")}>
-          <Palette aria-hidden />
+        <Button variant="glass" size="icon" aria-label={t("Settings")}>
+          <Settings aria-hidden />
         </Button>
       </PopoverTrigger>
-      <PopoverContent aria-label={t("Theme and language")}>
+      <PopoverContent aria-label={t("Settings")} className="max-h-(--radix-popover-content-available-height) w-[min(22rem,calc(100vw-2rem))] overflow-y-auto">
         <p className="mb-2 px-2 text-sm text-quiet">{t("Theme")}</p>
         <ul>
           {(Object.keys(THEMES) as ThemeId[]).map((id) => (
@@ -38,6 +40,9 @@ export function SettingsMenu() {
         </ul>
         <p className="mt-4 mb-2 px-2 text-sm text-quiet">{t("Language")}</p>
         <SegmentedControl block label={t("Language")} options={LANGUAGES} value={locale} onValueChange={(value) => setLocale(value as Locale)} />
+        <p className="mt-5 mb-2 px-2 text-sm text-quiet">{t("Your TMDB key")}</p>
+        <TmdbKeyForm />
+        <MadeBy className="mt-5 border-t px-2 pt-4 text-sm text-quiet" />
       </PopoverContent>
     </Popover>
   );

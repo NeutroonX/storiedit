@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { useState } from "react";
 import { PosterImage } from "@/components/app/poster-image";
+import { TmdbKeyPrompt } from "@/components/app/tmdb-key";
 import { DiaryPoster } from "@/components/diary/diary-poster";
 import { Input } from "@/components/ui/input";
 import { useSettled } from "@/hooks/use-settled";
@@ -41,6 +42,7 @@ export function FilmSearch({ onPick, compact }: { onPick: (entry: DiaryEntry) =>
             {t(search.data.exactOnly ? "No film is called exactly “{query}”. Type the full title, and add the year if it was remade." : "No films found for “{query}”.", { query: words })}
           </p>
         )}
+        {search.data?.exactOnly && searching && <TmdbKeyPrompt className="mt-5 mb-6 max-w-xl" />}
         {!searching && films.length > 0 && <h2 className="mb-4 font-semibold">{t("From your diary")}</h2>}
         <ul className={cn("grid gap-x-3 gap-y-6", compact ? "grid-cols-3" : "grid-cols-3 sm:grid-cols-4 md:grid-cols-6")}>
           {films.map((film) => (

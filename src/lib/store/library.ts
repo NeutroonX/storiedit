@@ -10,7 +10,9 @@ interface LibraryState {
   close: () => void;
 }
 
-/** Read before the first paint, to skip the welcome page. See the root layout. */
+/**
+ * Saved data keeps the prefix it began with, from before the app was renamed, so that nobody loses a diary or a card.
+ * This one is read before the first paint, to skip the welcome page. See the root layout. */
 const OPEN = "reelroom.open";
 
 export const useLibrary = create<LibraryState>()(

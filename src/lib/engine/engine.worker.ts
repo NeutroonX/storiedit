@@ -16,16 +16,37 @@ interface Engine {
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 
-const ready: Promise<Engine> = (async () => {
-  const response = await fetch(new URL("./engine.wasm", import.meta.url));
-  const { instance } = await WebAssembly.instantiate(await response.arrayBuffer());
-  return instance.exports as unknown as Engine;
-})();
+/** Pauses before a download is tried again, in milliseconds. */
+const RETRIES = [400, 1500];
+const TIME_LIMIT = 12_000;
+
+/** Downloads a file, trying again after a dropped connection or a server that is having trouble. */
+async function download(src: string | URL): Promise<Response> {
+  for (let tries = 0; ; tries++) {
+    const response = await fetch(src, { signal: AbortSignal.timeout(TIME_LIMIT) }).catch(() => null);
+    if (response?.ok) return response;
+    // A 4xx will not change on a second try.
+    if (tries === RETRIES.length || (response && response.status < 500)) throw new Error("The artwork could not be loaded.");
+    await new Promise((resolve) => setTimeout(resolve, RETRIES[tries]));
+  }
+}
+
+let engine: Promise<Engine> | undefined;
+function ready(): Promise<Engine> {
+  engine ??= (async () => {
+    const response = await download(new URL("./engine.wasm", import.meta.url));
+    const { instance } = await WebAssembly.instantiate(await response.arrayBuffer());
+    return instance.exports as unknown as Engine;
+  })();
+  // One failed start must not leave every later picture without an engine.
+  engine.catch(() => {
+    engine = undefined;
+  });
+  return engine;
+}
 
 async function draw(src: string, longest: number): Promise<OffscreenCanvas> {
-  const response = await fetch(src);
-  if (!response.ok) throw new Error("The artwork could not be loaded.");
-  const picture = await createImageBitmap(await response.blob());
+  const picture = await createImageBitmap(await (await download(src)).blob());
   const ratio = Math.min(1, longest / Math.max(picture.width, picture.height));
   const canvas = new OffscreenCanvas(Math.max(1, Math.round(picture.width * ratio)), Math.max(1, Math.round(picture.height * ratio)));
   const ctx = canvas.getContext("2d")!;
@@ -51,7 +72,7 @@ function pixelsOf(src: string, longest: number): Promise<ImageData> {
 
 async function develop(src: string, longest: number, grade: Grade): Promise<ImageBitmap> {
   if (isNeutral(grade)) return (await draw(src, longest)).transferToImageBitmap();
-  const [engine, { data, width, height }] = await Promise.all([ready, pixelsOf(src, longest)]);
+  const [engine, { data, width, height }] = await Promise.all([ready(), pixelsOf(src, longest)]);
   const settings = toSettings(grade, Math.max(width, height));
   const pixels = engine.alloc(data.length);
   // Floats must start on a multiple of four.
@@ -73,7 +94,7 @@ async function develop(src: string, longest: number, grade: Grade): Promise<Imag
 
 async function tints(src: string): Promise<string[]> {
   const LIMIT = 5;
-  const [engine, { data }] = await Promise.all([ready, pixelsOf(src, 96)]);
+  const [engine, { data }] = await Promise.all([ready(), pixelsOf(src, 96)]);
   const pixels = engine.alloc(data.length);
   const out = engine.alloc(LIMIT * 3);
   try {
@@ -86,6 +107,9 @@ async function tints(src: string): Promise<string[]> {
     engine.dealloc(out, LIMIT * 3);
   }
 }
+
+// Started now, so the first picture need not wait for it.
+ready().catch(() => undefined);
 
 scope.onmessage = async ({ data: job }: MessageEvent<Job>) => {
   try {

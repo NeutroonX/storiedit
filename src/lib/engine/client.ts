@@ -20,6 +20,7 @@ function ask(job: Ask): Promise<Answer> {
     worker.onerror = () => {
       for (const { reject } of waiting.values()) reject(new Error("The artwork could not be loaded."));
       waiting.clear();
+      worker?.terminate();
       worker = undefined;
     };
   }

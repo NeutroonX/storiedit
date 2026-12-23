@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { useT } from "@/hooks/use-t";
 import { useOpenDiary } from "@/hooks/use-open-diary";
 
-export function DiaryForm({ onOpened }: { onOpened?: () => void }) {
+/** `example` names a public diary to look around in, for visitors without one at hand. */
+export function DiaryForm({ onOpened, example }: { onOpened?: () => void; example?: string }) {
   const t = useT();
   const [username, setUsername] = useState("");
   const file = useRef<HTMLInputElement>(null);
@@ -64,6 +65,11 @@ export function DiaryForm({ onOpened }: { onOpened?: () => void }) {
           </button>{" "}
           {t("for every film.")}
         </p>
+      )}
+      {example && (
+        <Button type="button" variant="glass" className="mt-4" disabled={reading} onClick={() => diary.mutate(example)}>
+          {t("Look around in @{name}'s diary", { name: example })}
+        </Button>
       )}
     </form>
   );

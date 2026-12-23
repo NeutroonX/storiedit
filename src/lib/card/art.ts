@@ -1,6 +1,7 @@
 import { develop, findTints } from "@/lib/engine/client";
 import { NEUTRAL, type Grade } from "@/lib/engine/grade";
 import { NEUTRAL_TINT } from "./color";
+import { isMade } from "./made/name";
 import { addressOf, sizeFor } from "./source";
 import type { ArtLayer, Layer, Logo, Palette, Stage } from "./types";
 
@@ -9,6 +10,9 @@ export type ArtMap = ReadonlyMap<string, ImageBitmap>;
 
 /** Blur of a soft background before any is added by hand. */
 const SOFT = 0.5;
+
+/** Whether every picture of a card arrived. */
+export const isComplete = (layers: Layer[], art: ArtMap) => layers.every((layer) => layer.type !== "art" || art.has(layer.id));
 
 /** What the layout asks of a picture, then what the person asked on top. */
 function gradeFor(layer: ArtLayer, palette: Palette, own: Grade): Grade {
@@ -29,7 +33,10 @@ export async function prepareArt(layers: Layer[], stage: Stage, grade: Grade, de
       const share = (Math.max(layer.box.w, layer.box.h) / Math.max(stage.w, stage.h)) * layer.crop.zoom;
       const longest = layer.treatment === "soft" ? 240 : sizeFor(detail * share);
       try {
-        return [layer.id, await develop(await addressOf(layer.src, longest, { urgent: true }), longest, gradeFor(layer, stage.palette, grade))];
+        const own = gradeFor(layer, stage.palette, grade);
+        const load = async () => develop(await addressOf(layer.src, longest, { urgent: true }), longest, own);
+        // The address of a drawing can be let go while it is on its way here. Asking again draws it again.
+        return [layer.id, await load().catch((error) => (isMade(layer.src) ? load() : Promise.reject(error)))];
       } catch {
         return null;
       }

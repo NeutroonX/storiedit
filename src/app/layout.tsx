@@ -3,6 +3,7 @@ import { Antonio, Cinzel, Courier_Prime, Inter, Libre_Caslon_Condensed, Limeligh
 import { Ambient } from "@/components/app/ambient";
 import { NavBar } from "@/components/app/nav-bar";
 import { Providers } from "@/components/app/providers";
+import { MAKER } from "@/lib/maker";
 import "./globals.css";
 
 // None are preloaded. Apple devices use their own face, and a card asks for its lettering when it is drawn.
@@ -17,12 +18,20 @@ const unbounded = Unbounded({ variable: "--font-unbounded", subsets: ["latin", "
 const courier = Courier_Prime({ variable: "--font-courier", weight: ["400", "700"], subsets: ["latin", "latin-ext"], preload: false });
 const faces = [inter, antonio, caslon, cinzel, limelight, dafoe, unbounded, courier].map((face) => face.variable).join(" ");
 
+/** The address set by hand, else the one Vercel gives the site. Link previews need it in full. */
+function siteAddress(): string {
+  const { NEXT_PUBLIC_SITE_URL, VERCEL_PROJECT_PRODUCTION_URL } = process.env;
+  return NEXT_PUBLIC_SITE_URL || (VERCEL_PROJECT_PRODUCTION_URL ? `https://${VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
+}
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
-  title: { default: "Reelroom", template: "%s | Reelroom" },
+  metadataBase: new URL(siteAddress()),
+  title: { default: "Storied IT", template: "%s | Storied IT" },
   description: "Turn your Letterboxd diary into story cards, short videos and a year in film.",
-  applicationName: "Reelroom",
-  appleWebApp: { capable: true, title: "Reelroom", statusBarStyle: "black-translucent" },
+  applicationName: "Storied IT",
+  authors: [{ name: MAKER.name, url: MAKER.url }],
+  creator: MAKER.name,
+  appleWebApp: { capable: true, title: "Storied IT", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {

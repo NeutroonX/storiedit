@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Reelroom",
-    short_name: "Reelroom",
+    name: "Storied IT",
+    short_name: "Storied IT",
     description: "Turn your Letterboxd diary into story cards, short videos and a year in film.",
     start_url: "/",
     display: "standalone",
