@@ -1,94 +1,149 @@
 # Storied IT
 
-**Your film diary, worth framing.** Type a Letterboxd username and turn what you watched into posters, short videos and a year in film. No account needed.
+Storied IT turns a Letterboxd diary into things you can post: story cards, short videos and a recap of your year in film. You type a username, pick a film, and design the card in the browser.
 
-**[Open the app →](https://storiedit.vercel.app)**
+**[storiedit.vercel.app](https://storiedit.vercel.app)** (invite-only for now: leave an email and you get a code once you are let in)
 
 ![Six story cards for the same film, each in a different layout](.github/cards.webp)
 
-<sub>One film, six of the layouts, drawn with placeholder art.</sub>
+<sub>One film in six of the layouts, drawn with placeholder art.</sub>
 
-## What it does
+## Features
 
-- **27 layouts.** A cassette, a cinema ticket, an instant photo, a clapperboard, a receipt, a film strip and more, each in 9:16, 4:5, 1:1 and 16:9.
-- **A real editor.** Drag, resize, tilt, recolour, reorder or hide the layers. Add text and stamps. Undo and redo as you go.
-- **A darkroom.** 11 looks, from Noir and Nitrate to Newsprint, with grain, halftone, duotone, blur and light all adjustable.
-- **Artwork it draws itself.** 14 poster designs made from a film's own stills and colours, and 17 backgrounds that need no picture at all.
-- **Cards that move.** Any card exports as a PNG or, where the browser can record, a six-second MP4.
-- **Your year in film.** Hours, streaks, directors, genres, decades and favourites, as slides or a single video.
-- **Installable, and still opens offline.** On true black, for OLED screens.
-
-## The interesting parts
-
-**The image lab is 57 KB of Rust.** Every look runs in a WebAssembly engine with SIMD, inside a web worker, so sliders stay smooth while it works through raw pixels.
-
-**The blur costs the same at any size.** Three box blurs in a row look like a Gaussian, and a running sum makes a huge radius as cheap as a small one.
-
-**Posters choose their own colours.** Each pixel votes for its hue, weighted by how vivid it is. Near-black and near-white do not get a vote. The winners tint the card and the room around it.
-
-**A shared card has no database row.** The whole design is compressed into the link itself. Opening the link redraws the card from scratch.
-
-**One renderer for everything.** The preview, the PNG and every video frame go through the same function, and a video settles into the still card.
-
-**Your TMDB key never reaches the server.** It stays in your browser and goes only to TMDB, and a content security policy blocks pages from connecting to any other outside service.
+- 27 layouts, including a cassette, a cinema ticket, an instant photo and a receipt, in 9:16, 4:5, 1:1 and 16:9.
+- An editor where every layer can be moved, resized, rotated, recoloured, reordered or hidden, with undo and redo.
+- 11 photo looks, plus sliders for grain, blur, halftone, duotone and more.
+- 14 poster designs and 17 backgrounds that the app draws itself.
+- Export as PNG or as a six-second MP4.
+- A yearly recap: hours, streaks, directors, genres and favourites, saved as slides or one video.
+- Installs like an app, and pages you have already opened still work offline.
 
 ## Architecture
+
+Most of the work happens in the browser. The server fetches public film data, resizes artwork and looks after invites. It never renders the images or videos you export.
 
 ```mermaid
 flowchart LR
   subgraph Browser
-    UI[React pages] --> Card[Canvas card renderer]
-    Card <--> Engine[Rust image engine<br/>WebAssembly in a worker]
-    UI <--> Store[(IndexedDB and<br/>localStorage)]
+    UI[React pages] --> Scene[Layout functions]
+    Scene --> Canvas[Canvas renderer]
+    Worker[Web worker<br/>Rust / WebAssembly] --> Canvas
+    UI <--> Local[(IndexedDB)]
   end
-  subgraph Server
-    API[Next.js route handlers]
+  subgraph Server[Next.js on Vercel]
+    Proxy[Proxy<br/>invite check, rate limits] --> API[Route handlers]
   end
-  UI --> API
-  API --> LB[Letterboxd<br/>RSS and film pages]
+  UI --> Proxy
+  API --> LB[Letterboxd]
   API --> Art[Artwork hosts]
-  UI -- reader's own key --> TMDB[TMDB]
+  API --> DB[(Postgres on Supabase)]
+  UI -- your own key --> TMDB[TMDB]
 ```
 
-**Diary.** The server reads the member's public Letterboxd RSS feed, turns the XML into typed entries and caches it for a few minutes. The feed only holds recent films, so a full history comes from the Letterboxd export ZIP, which is unpacked in the browser and never uploaded.
-
-**Server.** Next.js App Router on Vercel, with no accounts and no stored TMDB keys. Input is validated, and requests are rate limited per client on each server instance.
-
-| Route | Job |
+| Part | Built with |
 | --- | --- |
-| `/api/invite/join` | Adds an email to the waitlist |
-| `/api/invite/redeem` | Uses up a code and unlocks the browser |
-| `/api/telemetry` | Checks and saves visits and error reports |
-| `/api/owner` | The waitlist and reports, for the owner only |
-| `/api/owner/invites` | Approves or declines someone, or lets codes go out by themselves |
-| `/api/owner/session` | The owner's sign-in and sign-out |
-| `/api/diary/[user]` | RSS feed to JSON |
-| `/api/film` | Film details and artwork, cached for weeks |
-| `/api/search` | Exact-title film lookup |
-| `/api/img` | Resizes artwork to WebP with sharp, from an allowlist of hosts |
-| `/api/og` | Link preview images |
+| App | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
+| State | Zustand for the editor, TanStack Query for film data, IndexedDB for storage |
+| Image engine | Rust compiled to WebAssembly with SIMD |
+| Video | WebCodecs, written to MP4 with Mediabunny |
+| Server | Route handlers on Node.js, sharp for artwork, Zod for input |
+| Database | Postgres on Supabase |
 
-**Invites.** The site can run invite-only, without passwords or accounts. A visitor leaves an email and waits until the owner approves it, or gets a code at once when the owner has turned that on. The code is random and works once. Only a hash of the code is kept, and using it is a conditional write, so two people entering the same code at the same moment cannot both get in. The browser then holds a signed, HTTP-only cookie, which the proxy checks before any page or data. Cards shared by link stay open to everyone.
+## How it works
 
-**Security.** The owner's page has its own sign-in: a signed, HTTP-only, same-site cookie that lasts half a day, is only sent to the owner's routes, and can be ended everywhere at once. Sign-ins and wrong codes are listed on the page. The proxy refuses changes that another site started, oversized requests and known probes, and limits each visitor, counting an IPv6 block as one. Every input goes through a schema, a strict content policy limits what a page may load, and the database answers only to the server.
+### 1. Reading a diary
 
-**Cards.** A template turns a film into a list of layers, and one renderer paints them to a canvas. Adding a layout means writing one function in `src/lib/card/templates`.
+`/api/diary/[user]` fetches the member's public RSS feed, parses the XML into typed entries and caches the result for a few minutes.
 
-**Data.** Diaries, exports, photos and designs stay in the browser. The waitlist keeps an email address and the dates its code was sent and used.
+The feed only covers recent films. For a full history you can drop in the ZIP that Letterboxd exports. It is unzipped and parsed in the browser, and the file is never uploaded.
 
-**Telemetry.** Optional, and off without a database. A visit is a random number held in memory, so nothing is stored on the device. It records the device, a rough location, pages, choices, speed and errors, with addresses, keys and emails removed from error text before it leaves the browser. IP addresses are erased after 7 days and visits after 90, by a job inside the database. None of it is sold or shared. The [privacy page](https://storiedit.vercel.app/privacy) lists it all in plain words.
+### 2. Finding artwork
 
-## Run it
+`/api/film` reads the film's public page for its poster, stills, cast and runtime, then caches that for weeks. If you add a TMDB key, the browser asks TMDB directly for more pictures. The key is stored on your device and is never sent to this server.
+
+Pictures load through `/api/img`, which resizes them to one of six sizes and returns WebP. This is needed because a canvas cannot export pixels from another site unless that site allows it. The route only accepts three known image hosts and does not follow redirects, so it cannot be used as an open proxy.
+
+### 3. Building a card
+
+A layout is a plain function. It takes a film and a canvas size and returns a list of layers: art, text, shapes and stars, each with a position. It draws nothing itself.
+
+Your edits are stored separately, as offsets per layer. That is why undo is cheap, and why a layout can change without breaking the editor. To add a layout, write one function in `src/lib/card/templates` and register it in `index.ts`.
+
+### 4. Processing the picture
+
+Photo effects run in a 58 KB Rust module inside a web worker, so the page stays responsive while you drag a slider. Two parts of it are worth a look:
+
+- **Blur** (`engine/src/blur.rs`) is three box blurs in a row, which look almost the same as a Gaussian. Each one keeps a running sum, so a large radius costs the same as a small one.
+- **Colour picking** (`engine/src/palette.rs`) sorts pixels into 24 hue groups in the OKLCH colour space. Vivid pixels count for more, and near-black, near-white and grey ones are skipped. The strongest hues become the card's colours.
+
+### 5. Drawing and exporting
+
+One function, `paint()`, draws the preview, the PNG and every video frame, so the export matches what you saw on screen. For video it is called 30 times per second of footage with a time value, and the frames go to the browser's own encoder. Browsers without WebCodecs only offer PNG.
+
+### 6. Sharing
+
+A share link holds the whole card: the design is turned into JSON, compressed with deflate and encoded into the URL. Nothing is saved on the server. Opening a link runs the same steps backwards, with a fixed output buffer and a strict schema, because a link can be edited by anyone.
+
+## Invites and security
+
+The live site is behind an invite gate, and there are no passwords.
+
+- Asking for an invite puts an email on a waiting list. A code is sent once the request is approved, or straight away if automatic sending is switched on.
+- Codes are random and work once. The database stores only their SHA-256 hash.
+- Every record carries a version tag, and a write only succeeds if the tag is unchanged. If two people enter the same code at the same moment, only one gets in.
+- After that, the browser holds a signed, HTTP-only cookie. The proxy checks it before serving any page or data. Shared cards stay open to everyone.
+- The proxy also limits requests per visitor, caps body sizes and rejects changes sent from other websites.
+- A content security policy limits page connections to this site and TMDB.
+- Database tables use row level security, and the public key has no access to them.
+
+Rate limits are counted in memory by each server instance. They slow abuse down but do not replace a firewall.
+
+## Data and privacy
+
+Diaries, exports, photos and unfinished designs stay on your device.
+
+The live site does record visits: IP address, approximate location, device, the Letterboxd username opened, pages, speed and errors. For people with their own invite, a visit is linked to that invite. IP addresses are erased after 7 days and visits after 90, by a scheduled job in the database. Emails, keys and link contents are removed from error reports before they leave the browser. The [privacy page](https://storiedit.vercel.app/privacy) has the full list.
+
+A copy you run yourself has no gate and records nothing until you configure it.
+
+## Run it locally
 
 ```sh
+git clone https://github.com/NeutroonX/storiedit.git
+cd storiedit
 npm install
 npm run dev
 ```
 
-No environment variables are required. Set the ones in `.env.example` to turn on the invite gate and telemetry, after running `db/setup.sql` in a Supabase project. The compiled engine is included, so Rust is only needed to change it: `engine/build.sh`.
+You need Node.js 22.13 or newer. No environment variables are required. To turn on invites and visit records, run `db/setup.sql` in a Supabase project and fill in the values described in `.env.example`.
+
+```sh
+npm test                    # unit tests
+npm run typecheck           # types
+npm run lint                # lint
+(cd engine && cargo test)   # image engine
+```
+
+The compiled engine is already in the repository. You only need Rust to change it, and `engine/build.sh` rebuilds it.
+
+## Project layout
+
+```text
+engine/              Rust image engine
+db/setup.sql         tables, access rules and the clean-up job
+src/proxy.ts         runs before every page and API route
+src/app/             pages and route handlers
+src/components/      interface, grouped by page
+src/lib/card/        layouts, renderer, export and share links
+src/lib/engine/      web worker and the compiled engine
+src/lib/film/        export parsing and diary statistics
+src/lib/server/      Letterboxd, artwork, invites and database
+src/lib/store/       editor state and device storage
+tests/unit/          unit tests
+```
 
 ## Licence
 
-[MIT](LICENSE) © 2026 [gowthamX](https://letterboxd.com/gowthamx/)
+[MIT](LICENSE). Made by [gowthamX](https://letterboxd.com/gowthamx/).
 
-Not affiliated with Letterboxd or TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
+Not affiliated with Letterboxd. This product uses the TMDB API but is not endorsed or certified by TMDB.
