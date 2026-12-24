@@ -26,7 +26,7 @@ export function Owner() {
   const data = shut ? undefined : report.data;
   return (
     <div className="pb-(--nav-space)">
-      <TopBar>
+      <TopBar account={false}>
         {data?.connected && (
           <Button variant="glass" size="icon" aria-label="Load again" disabled={report.isFetching} onClick={() => report.refetch()}>
             <RefreshCw aria-hidden className={cn(report.isFetching && "animate-spin motion-reduce:animate-none")} />

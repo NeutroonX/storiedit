@@ -1,7 +1,7 @@
 "use client";
 
 import { Film, ImageDown, Pause, Play } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { CardCanvas } from "@/components/app/card-canvas";
@@ -11,6 +11,7 @@ import { TopBar } from "@/components/app/top-bar";
 import { NoDiary } from "@/components/app/no-diary";
 import { SegmentedControl } from "@/components/segmented-control";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { useAllDetails } from "@/hooks/use-all-details";
 import { useWithPosters } from "@/hooks/use-card";
 import { useScene } from "@/hooks/use-scene";
@@ -44,12 +45,14 @@ function OpenRecap({ library }: { library: Library }) {
     return all.filter((period) => entries.some((entry) => entry.watchedOn && entry.watchedOn >= period.from && entry.watchedOn <= period.to));
   }, [entries, today]);
   const [label, setLabel] = useState(periods[0]?.label);
+  // Kept here, so that it holds while looking through the years.
+  const [watermark, setWatermark] = useState(PLAIN.watermark);
   const period = periods.find((item) => item.label === label) ?? periods[0];
 
   if (!period) {
     return <NoDiary title="No dates to count" text="None of the films in this diary have a watch date. Open another one." />;
   }
-  return <PeriodRecap key={period.label} library={library} username={username} period={period} periods={periods} onPeriod={setLabel} />;
+  return <PeriodRecap key={period.label} library={library} username={username} period={period} periods={periods} onPeriod={setLabel} watermark={watermark} onWatermark={setWatermark} />;
 }
 
 interface PeriodProps {
@@ -58,9 +61,12 @@ interface PeriodProps {
   period: Period;
   periods: Period[];
   onPeriod: (label: string) => void;
+  watermark: boolean;
+  onWatermark: (shown: boolean) => void;
 }
 
-function PeriodRecap({ library, username, period, periods, onPeriod }: PeriodProps) {
+function PeriodRecap({ library, username, period, periods, onPeriod, watermark, onWatermark }: PeriodProps) {
+  const watermarkId = useId();
   const handle = useHandle();
   const periodName = period.label;
   const { details, progress, load, stop } = useAllDetails();
@@ -79,8 +85,8 @@ function PeriodRecap({ library, username, period, periods, onPeriod }: PeriodPro
   useRoom(tint, top[0]?.poster);
 
   const compose = useCallback(
-    (slide: RecapSlide, detail?: number) => composeScene({ ...PLAIN, format, tint, logo: null, handle, watermark: false }, slide.build, { detail }),
-    [format, tint, handle],
+    (slide: RecapSlide, detail?: number) => composeScene({ ...PLAIN, format, tint, logo: null, handle, watermark }, slide.build, { detail }),
+    [format, tint, handle, watermark],
   );
   const index = Math.min(current, slides.length - 1);
   const slide = slides[index];
@@ -195,7 +201,7 @@ function PeriodRecap({ library, username, period, periods, onPeriod }: PeriodPro
       </div>
 
       <div className="mx-auto w-full max-w-md lg:w-[min(27rem,42vw)]">
-        <div className="flex items-center justify-center lg:h-[calc(100dvh-22rem)] lg:min-h-80">
+        <div className="flex items-center justify-center lg:h-[calc(100dvh-25.5rem)] lg:min-h-80">
           <CardCanvas
             scene={scene}
             label={t("{slide} slide for {period}", { slide: t(slide.name), period: periodName })}
@@ -206,6 +212,10 @@ function PeriodRecap({ library, username, period, periods, onPeriod }: PeriodPro
         </div>
         <div className="mt-5 space-y-3">
           <SegmentedControl block label={t("Slide shape")} value={format} onValueChange={(value) => setFormat(value as FormatId)} options={Object.values(FORMATS).map(({ id, name, use }) => ({ value: id, label: name, ariaLabel: `${t(use)}, ${name}` }))} />
+          <label htmlFor={watermarkId} className="flex min-h-11 cursor-pointer items-center justify-between gap-4 px-2">
+            <span>{t("Watermark")}</span>
+            <Switch id={watermarkId} checked={watermark} disabled={saving || recording !== null} onCheckedChange={onWatermark} />
+          </label>
           {recording === null ? (
             <div className="flex gap-2">
               <Button variant="glass" size="icon-lg" aria-label={t(playing ? "Pause" : "Play every slide")} onClick={() => {

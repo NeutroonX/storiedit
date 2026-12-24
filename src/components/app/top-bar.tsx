@@ -8,8 +8,8 @@ import { t } from "@/lib/words";
 import { AccountMenu } from "./account-menu";
 import { SettingsMenu } from "./settings-menu";
 
-/** The name of the app or a way back on the left, controls on the right. Someone still outside gets no controls. */
-export function TopBar({ back = false, locked = false, children }: { back?: boolean; locked?: boolean; children?: React.ReactNode }) {
+/** The name of the app or a way back on the left, controls on the right. Someone still outside gets no controls, and a page that is not about a diary leaves out whose is open. */
+export function TopBar({ back = false, locked = false, account = true, children }: { back?: boolean; locked?: boolean; account?: boolean; children?: React.ReactNode }) {
   const router = useRouter();
   return (
     <header className="relative z-20 mx-auto flex w-full max-w-7xl items-center gap-2 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3 sm:px-8">
@@ -23,7 +23,7 @@ export function TopBar({ back = false, locked = false, children }: { back?: bool
       )}
       <div className="ml-auto flex items-center gap-2">
         {children}
-        {!back && !locked && <AccountMenu />}
+        {account && !back && !locked && <AccountMenu />}
         {!locked && <SettingsMenu />}
       </div>
     </header>
