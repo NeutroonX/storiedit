@@ -68,6 +68,7 @@ function PeriodRecap({ library, username, period, periods, onPeriod }: PeriodPro
   const [current, setCurrent] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [recording, setRecording] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
   const recorder = useRef<AbortController | null>(null);
   useEffect(() => () => recorder.current?.abort(), []);
 
@@ -97,14 +98,15 @@ function PeriodRecap({ library, username, period, periods, onPeriod }: PeriodPro
   };
 
   const saveImages = async () => {
+    setSaving(true);
     try {
       const { zip } = await import("fflate");
-      const images = await Promise.all(
-        slides.map(async (item, i) => {
-          const png = await renderPng(await compose(item));
-          return [`${String(i + 1).padStart(2, "0")}-${item.id}.png`, new Uint8Array(await png.arrayBuffer())] as const;
-        }),
-      );
+      const images: [string, Uint8Array][] = [];
+      // One at a time. Side by side they take just as long, freeze the page for longer and hold every full-size canvas at once.
+      for (const [i, item] of slides.entries()) {
+        const png = await renderPng(await compose(item));
+        images.push([`${String(i + 1).padStart(2, "0")}-${item.id}.png`, new Uint8Array(await png.arrayBuffer())]);
+      }
       // PNG is already compressed, so the archive only stores.
       const bytes = await new Promise<Uint8Array<ArrayBuffer>>((resolve, reject) =>
         zip(Object.fromEntries(images), { level: 0 }, (error, data) => (error ? reject(error) : resolve(data as Uint8Array<ArrayBuffer>))),
@@ -114,6 +116,8 @@ function PeriodRecap({ library, username, period, periods, onPeriod }: PeriodPro
       toast.success(t("{n} images saved", { n: images.length }));
     } catch (error) {
       report(error);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -210,8 +214,8 @@ function PeriodRecap({ library, username, period, periods, onPeriod }: PeriodPro
               }}>
                 {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
               </Button>
-              <Button variant="glass" className="h-13 flex-1" onClick={saveImages}><ImageDown aria-hidden />{t("Save images")}</Button>
-              {canRecord() && <Button className="h-13 flex-1" onClick={saveVideo}><Film aria-hidden />{t("Save video")}</Button>}
+              <Button variant="glass" className="h-13 flex-1" disabled={saving} onClick={saveImages}><ImageDown aria-hidden />{t("Save images")}</Button>
+              {canRecord() && <Button className="h-13 flex-1" disabled={saving} onClick={saveVideo}><Film aria-hidden />{t("Save video")}</Button>}
             </div>
           ) : (
             <div role="status" className="flex items-center justify-between glass rounded-full py-1.5 pr-1.5 pl-5">

@@ -1,8 +1,8 @@
 import { MAKER_CLICK } from "@/lib/maker";
 import type { Asked, OwnerReport } from "@/lib/owner";
 import { isAuto, nameOf, statusOf, type Invite, type Person } from "@/lib/server/invite/invites";
-import { readLog } from "@/lib/server/owner";
 import { asOwner } from "@/lib/server/owner-guard";
+import { shortly } from "@/lib/server/shortly";
 import { database } from "@/lib/server/supabase";
 
 const PRIVATE = { headers: { "cache-control": "private, no-store" } };
@@ -11,24 +11,37 @@ const EMPTY: OwnerReport = {
   connected: false, auto: true, totals: { visits: 0, people: 0, errors: 0 }, people: [], signIns: [], errors: [], visits: [], diaries: [], clicks: [], usage: [], speed: [],
 };
 
-export function GET() {
-  return asOwner(async (store) => {
+async function rows<T>(path: string): Promise<T[]> {
   const ask = database();
-  if (!ask || !store) return Response.json(EMPTY, PRIVATE);
+  return ask ? ((await ask(path)).rows as T[]) : [];
+}
 
-  const rows = async <T>(path: string) => (await ask(path)).rows as T[];
-    const [auto, { signIns }, people, codes, totals, errors, visits, diaries, clicks, usage, speed] = await Promise.all([
+/**
+ * What visitors did. The page asks again after every invite the owner decides on, which changes none of this,
+ * so it may be a few seconds old. People, codes and the owner's sign-in are always read afresh.
+ */
+const activity = shortly(20_000, async () => {
+  const [totals, errors, visits, diaries, clicks, usage, speed] = await Promise.all([
+    rows<OwnerReport["totals"]>("week_totals"),
+    rows<OwnerReport["errors"][number]>("events?select=id,at,name,page,detail,visit:visits(invite,country,city,app,device)&kind=eq.error&order=at.desc&limit=200"),
+    rows<OwnerReport["visits"][number]>("visits?select=*&order=started_at.desc&limit=200"),
+    rows<OwnerReport["diaries"][number]>("events?select=name,at,visit,by:visits(invite)&kind=eq.diary&order=at.desc&limit=1000"),
+    rows<OwnerReport["clicks"][number]>(`events?select=at,visit,by:visits(invite)&kind=eq.action&name=eq.${encodeURIComponent(MAKER_CLICK)}&order=at.desc&limit=1000`),
+    rows<OwnerReport["usage"][number]>("week_usage?kind=neq.diary&order=times.desc&limit=200"),
+    rows<OwnerReport["speed"][number]>("week_speed?order=name"),
+  ]);
+  return { totals: totals[0] ?? EMPTY.totals, errors, visits, diaries, clicks, usage, speed };
+});
+
+export function GET() {
+  return asOwner(async (store, signIns) => {
+    if (!store) return Response.json(EMPTY, PRIVATE);
+
+    const [auto, people, codes, happened] = await Promise.all([
       isAuto(store),
-      readLog(store),
       rows<{ path: string; data: Person }>("records?select=path,data&path=like.people/*&limit=1000"),
       rows<{ path: string; data: Invite }>("records?select=path,data&path=like.codes/*&limit=1000"),
-      rows<OwnerReport["totals"]>("week_totals"),
-      rows<OwnerReport["errors"][number]>("events?select=id,at,name,page,detail,visit:visits(invite,country,city,app,device)&kind=eq.error&order=at.desc&limit=200"),
-      rows<OwnerReport["visits"][number]>("visits?select=*&order=started_at.desc&limit=200"),
-      rows<OwnerReport["diaries"][number]>("events?select=name,at,visit,by:visits(invite)&kind=eq.diary&order=at.desc&limit=1000"),
-      rows<OwnerReport["clicks"][number]>(`events?select=at,visit,by:visits(invite)&kind=eq.action&name=eq.${encodeURIComponent(MAKER_CLICK)}&order=at.desc&limit=1000`),
-      rows<OwnerReport["usage"][number]>("week_usage?kind=neq.diary&order=times.desc&limit=200"),
-      rows<OwnerReport["speed"][number]>("week_speed?order=name"),
+      activity(),
     ]);
     const used = new Map<string, string>();
     for (const { data } of codes) if (data.usedAt && data.usedAt > (used.get(data.person) ?? "")) used.set(data.person, data.usedAt);
@@ -39,19 +52,13 @@ export function GET() {
       connected: true,
       auto,
       signIns,
-      totals: totals[0] ?? EMPTY.totals,
       people: people
         .map(({ path, data }) => {
           const id = path.slice("people/".length, -".json".length);
           return { id, invite: nameOf(id), email: data.email, joinedAt: data.joinedAt, sentAt: data.sentAt, usedAt: used.get(id) ?? null, status: statusOf(data), asked: asked.get(data.askedIn ?? "") ?? null };
         })
         .sort((a, b) => b.joinedAt.localeCompare(a.joinedAt)),
-      errors,
-      visits,
-      diaries,
-      clicks,
-      usage,
-      speed,
+      ...happened,
     };
     return Response.json(report, PRIVATE);
   });
