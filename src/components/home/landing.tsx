@@ -25,6 +25,13 @@ const DECK: { template: FilmTemplateId; tilt: string }[] = [
   { template: "framed", tilt: "" },
 ];
 const SHOWN: FilmTemplateId[] = ["marquee", "instant", "slate", "strip", "receipt", "titleCard", "spine", "stub", "seats", "round"];
+/** What a visitor, or a search engine, would like to know before asking for an invite. */
+const ANSWERS = [
+  { title: "How it works", text: "Type your Letterboxd username, pick a film from your diary and choose a style. Save the card as an image or a six-second video, in shapes for stories, posts and wide screens." },
+  { title: "Your year in review", text: "See your hours, streaks, directors, genres and favourites from a year of films. Save the recap as slides or as one video. Add your Letterboxd export for your full history." },
+  { title: "No password needed", text: "Your Letterboxd username is enough. Your cards are drawn in your browser, and your export file is never uploaded." },
+  { title: "How to get in", text: "Storied IT is invite-only for now. Leave your email at the top of this page, and your code comes by email once you are let in." },
+];
 const LAYOUTS = templateIds("film").length + templateIds("quote").length + templateIds("set").length;
 
 /** `locked` is the same page for visitors who still need an invite. */
@@ -82,6 +89,17 @@ export function Landing({ films, locked = false }: { films: FilmDetails[]; locke
                 </li>
               ))}
             </ul>
+          </section>
+        )}
+
+        {locked && (
+          <section className="mx-auto mt-20 grid max-w-7xl gap-x-16 gap-y-10 px-5 sm:grid-cols-2 sm:px-8">
+            {ANSWERS.map(({ title, text }) => (
+              <div key={title}>
+                <h2 className="display text-2xl sm:text-3xl">{t(title)}</h2>
+                <p className="mt-3 max-w-lg text-quiet">{t(text)}</p>
+              </div>
+            ))}
           </section>
         )}
 

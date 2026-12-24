@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MadeBy } from "@/components/app/made-by";
 
-export const metadata: Metadata = { title: "Privacy", description: "What Storied IT keeps, why, and for how long." };
+export const metadata: Metadata = { title: "Privacy", description: "What Storied IT keeps, why, and for how long.", alternates: { canonical: "/privacy" } };
 
 const PARTS: { title: string; body: string[] }[] = [
   {

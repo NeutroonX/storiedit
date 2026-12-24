@@ -39,7 +39,7 @@ const PROBE = /^\/(\.(?!well-known)|wp-|wordpress|xmlrpc|phpmyadmin|cgi-bin|vend
 
 const refuse = (error: string, status: number, headers: Record<string, string> = {}) => Response.json({ error }, { status, headers: { "cache-control": "no-store", ...headers } });
 
-/** What a visitor without an invite can reach: the way in, cards sent by friends, and the files both need. */
+/** What a visitor without an invite can reach: the way in, cards sent by friends, and the files that they and search engines need. */
 const OPEN = new Set([
   "/invite",
   "/api/invite/join",
@@ -56,6 +56,9 @@ const OPEN = new Set([
   "/icon-192.png",
   "/icon-512.png",
   "/favicon.ico",
+  "/robots.txt",
+  "/sitemap.xml",
+  "/invite/opengraph-image.png",
 ]);
 
 export function proxy(request: NextRequest) {
