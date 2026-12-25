@@ -39,14 +39,14 @@ export function useCard(subject: Subject, design: Design) {
   const tint = design.tint ?? tints[0];
   const { data: logo = null } = useQuery({ queryKey: ["logo", design.logo], queryFn: () => measureLogo(design.logo!), enabled: design.logo !== null });
 
-  const { voice, show, rating, treatment, grade, frame, words, extras, ground, watermark } = design;
+  const { voice, show, rating, treatment, grade, frame, words, extras, ground, watermark, length } = design;
   const title = subject.kind === "set" ? subject.title : "";
 
   const build = useMemo(() => {
-    const film = entry && { entry, details: details ?? null, poster, still, quote: excerpt(entry.review) };
+    const film = entry && { entry, details: details ?? null, poster, still, quote: excerpt(entry.review, length) };
     return (template: TemplateId) =>
       isSetTemplate(template) ? setCard(template, { title, films }) : film ? filmCard(template, film) : () => [];
-  }, [entry, details, poster, still, title, films]);
+  }, [entry, details, poster, still, title, films, length]);
 
   const compose = useCallback(
     (template: TemplateId, format: FormatId, detail?: number) =>

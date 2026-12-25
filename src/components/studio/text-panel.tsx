@@ -3,13 +3,10 @@ import { cn } from "cn";
 import { HandleField } from "@/components/app/handle-field";
 import { PosterImage } from "@/components/app/poster-image";
 import { SegmentedControl } from "@/components/segmented-control";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { TEMPLATES } from "@/lib/card/templates";
 import type { RatingStyle, Toggles } from "@/lib/card/types";
 import { VOICE_IDS, VOICES, type VoiceId } from "@/lib/card/voices";
-import { excerpt } from "@/lib/film/excerpt";
 import type { FilmDetails } from "@/lib/film/types";
 import { useStudio, type Subject } from "@/lib/store/studio";
 import { t } from "@/lib/words";
@@ -28,9 +25,6 @@ export function TextPanel({ subject, details }: { subject: Subject; details: Fil
   const update = useStudio((state) => state.update);
   const setWording = useStudio((state) => state.setWording);
   const id = useId();
-  const quoting = subject.kind === "film" && ["quote", "review"].includes(TEMPLATES[design.template].kind);
-  const review = subject.kind === "film" ? subject.entry.review : null;
-  const quote = design.words.quote?.text;
   const logos = details?.logos ?? [];
 
   return (
@@ -38,20 +32,6 @@ export function TextPanel({ subject, details }: { subject: Subject; details: Fil
       {subject.kind === "set" && (
         <Field label="Title">
           <Input aria-label={t("Card title")} value={design.words.title?.text ?? subject.title} maxLength={60} onChange={(event) => setWording("title", { text: event.target.value })} />
-        </Field>
-      )}
-      {quoting && (
-        <Field label="Quote">
-          <textarea
-            aria-label={t("Quote from the review")}
-            rows={5}
-            maxLength={1200}
-            value={quote ?? excerpt(review) ?? ""}
-            onChange={(event) => setWording("quote", { text: event.target.value })}
-            className="glass w-full resize-y rounded-2xl px-4 py-3 text-base leading-relaxed"
-          />
-          {quote === undefined && review && excerpt(review) !== review && <Button variant="ghost" className="-ml-5" onClick={() => setWording("quote", { text: review.slice(0, 1200) })}>{t("Use the whole review")}</Button>}
-          {quote !== undefined && <Button variant="ghost" className="-ml-5" onClick={() => setWording("quote", { text: undefined })}>{t("Start over")}</Button>}
         </Field>
       )}
       <Field label="Lettering">

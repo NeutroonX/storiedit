@@ -13,14 +13,14 @@ import { useStudio } from "@/lib/store/studio";
 const THUMB = 400;
 
 /** Layouts to choose from, each drawn with the card's own film. */
-export function TemplateGrid({ ids, compose, label, className }: { ids: TemplateId[]; compose: Card["compose"]; label?: string; className: string }) {
+export function TemplateGrid({ ids, compose, label }: { ids: TemplateId[]; compose: Card["compose"]; label: string }) {
   const template = useStudio((state) => state.design.template);
   const format = useStudio((state) => state.design.format);
   const update = useStudio((state) => state.update);
   // Two dozen small cards need not follow every step of a slider.
   const settled = useSettled(compose);
   return (
-    <ul aria-label={label} className={cn("grid gap-y-4", className)}>
+    <ul aria-label={label} className="grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-4 lg:grid-cols-3">
       {ids.map((id) => (
         <li key={id} className="min-w-0">
           <Thumbnail id={id} format={format} compose={settled} active={template === id} onPick={() => update({ template: id })} />

@@ -2,9 +2,10 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { NO_EDIT } from "@/lib/card/paint";
 import { PLAIN, WATERMARK, type Style } from "@/lib/card/style";
-import { templateIds, type SubjectKind, type TemplateId } from "@/lib/card/templates";
+import { TEMPLATES, templateIds, type TemplateId } from "@/lib/card/templates";
 import type { Edits, Extra, FormatId, LayerEdit, Wording } from "@/lib/card/types";
 import { findLook, type LookId } from "@/lib/engine/grade";
+import type { ReviewLength } from "@/lib/film/excerpt";
 import type { DiaryEntry } from "@/lib/film/types";
 import { deviceStorage } from "./storage";
 
@@ -28,6 +29,8 @@ export interface Design extends Look, Pick<Style, "words" | "extras" | "ground" 
   still: string | null;
   /** The title in the film's own lettering, or null for type. */
   logo: string | null;
+  /** How much of the review is shown until it is edited by hand. */
+  length: ReviewLength;
   /** Edits are kept per layout and format, since a move only makes sense in one of them. */
   edits: Record<string, Edits>;
 }
@@ -53,6 +56,8 @@ interface StudioState extends Snapshot {
   /** Changes sharing a `merge` key collapse into one undo step, so a drag is undone at once. */
   update: (patch: Partial<Design>, merge?: string) => void;
   editLayer: (id: string, patch: Partial<LayerEdit>, merge?: string) => void;
+  /** Shows or hides the review, moving to a layout that suits when this one does not. */
+  showReview: (on: boolean) => void;
   putBack: (id: string) => void;
   resetEdits: () => void;
   setWording: (id: string, patch: Wording) => void;
@@ -66,18 +71,17 @@ interface StudioState extends Snapshot {
   removeLook: (name: string) => void;
 }
 
-const FRESH: Design = { ...PLAIN, tint: null, look: "original", template: "marquee", format: "story", poster: null, still: null, logo: null, edits: {} };
+const FRESH: Design = { ...PLAIN, tint: null, look: "original", template: "marquee", format: "story", poster: null, still: null, logo: null, length: "short", edits: {} };
+/** What a reviewed film opens in. */
+const WITH_REVIEW: TemplateId = "floating";
+
+const hasPlace = (template: TemplateId) => ["quote", "review"].includes(TEMPLATES[template].kind);
 
 const HISTORY = 60;
 const MERGE_WINDOW = 900;
 let lastMerge = { key: "", at: 0 };
 
 export const editsKey = ({ template, format }: Pick<Design, "template" | "format">) => `${template}:${format}`;
-
-export function kindsFor(subject: Subject): SubjectKind[] {
-  if (subject.kind === "set") return ["set"];
-  return subject.entry.review ? ["film", "quote"] : ["film"];
-}
 
 export const nameOf = (subject: Subject, design: Design) => (subject.kind === "film" ? subject.entry.title : (design.words.title?.text ?? subject.title));
 
@@ -119,13 +123,18 @@ export const useStudio = create<StudioState>()(
         future: [],
         looks: [],
         start: (subject, wanted) => {
-          const template = subject.kind === "set" ? templateIds("set")[0] : FRESH.template;
-          set({ subject, opened: get().opened + 1, past: [], future: [], design: { ...FRESH, template, ...wanted } });
+          const template = wanted?.template ?? (subject.kind === "set" ? templateIds("set")[0] : subject.entry.review ? WITH_REVIEW : FRESH.template);
+          set({ subject, opened: get().opened + 1, past: [], future: [], design: { ...FRESH, ...wanted, template, show: { ...FRESH.show, review: hasPlace(template) } } });
         },
         update: change,
         editLayer: (id, patch, merge) => {
           if (id === WATERMARK && patch.hidden !== undefined) return change({ watermark: !patch.hidden });
           setLayers((layers) => ({ ...layers, [id]: { ...(layers[id] ?? NO_EDIT), ...patch } }), merge && `${id}:${merge}`);
+        },
+        showReview: (on) => {
+          const { template, show } = get().design;
+          const { kind } = TEMPLATES[template];
+          change({ show: { ...show, review: on }, template: on && kind === "film" ? WITH_REVIEW : !on && kind === "quote" ? FRESH.template : template });
         },
         putBack: (id) => setLayers((layers) => Object.fromEntries(Object.entries(layers).filter(([key]) => key !== id))),
         resetEdits: () => change({ watermark: true, edits: { ...get().design.edits, [editsKey(get().design)]: {} } }),
@@ -148,7 +157,8 @@ export const useStudio = create<StudioState>()(
         undo: () => travel("past", "future"),
         redo: () => travel("future", "past"),
         saveLook: (name) => set({ looks: [...get().looks.filter((look) => look.name !== name), { name, ...lookOf(get().design) }] }),
-        applyLook: (look) => change(lookOf(look)),
+        // Whether the review shows belongs to the layout, not to a saved look.
+        applyLook: (look) => change({ ...lookOf(look), show: { ...look.show, review: get().design.show.review } }),
         removeLook: (name) => set({ looks: get().looks.filter((look) => look.name !== name) }),
       };
     },
@@ -166,7 +176,8 @@ export const useStudio = create<StudioState>()(
       // Anything added to a design since it was saved starts from its usual value.
       merge: (saved, state) => {
         const kept = saved as Pick<StudioState, "subject" | "design" | "looks"> | undefined;
-        return { ...state, ...kept, looks: (kept?.looks ?? []).map(withLook), design: { ...FRESH, ...withLook(kept?.design ?? {}) } };
+        const design = { ...FRESH, ...withLook(kept?.design ?? {}) };
+        return { ...state, ...kept, looks: (kept?.looks ?? []).map(withLook), design: { ...design, show: { ...design.show, review: design.show.review ?? hasPlace(design.template) } } };
       },
       onRehydrateStorage: () => () => useStudio.setState({ ready: true }),
       skipHydration: true,

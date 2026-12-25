@@ -135,6 +135,7 @@ export interface StarsLayer extends LayerBase {
 export type Layer = ArtLayer | TextLayer | ShapeLayer | StarsLayer;
 
 export interface Toggles {
+  review: boolean;
   rating: boolean;
   date: boolean;
   credits: boolean;

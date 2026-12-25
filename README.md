@@ -10,7 +10,7 @@ Storied IT turns a Letterboxd diary into things you can post: story cards, short
 
 ## Features
 
-- 39 layouts, including twelve review templates, a cassette, a cinema ticket, an instant photo and a receipt, in 9:16, 4:5, 1:1 and 16:9.
+- 41 layouts in 9:16, 4:5, 1:1 and 16:9: 17 with room for a review, and others such as a cassette, a cinema ticket, an instant photo and a receipt.
 - An editor where every layer can be moved, resized, rotated, recoloured, reordered or hidden, with undo and redo.
 - 11 photo looks, plus sliders for grain, blur, halftone, duotone and more.
 - 14 poster designs and 17 backgrounds that the app draws itself.

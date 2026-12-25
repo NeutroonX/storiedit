@@ -44,7 +44,6 @@ interface Said {
   align?: Align;
   color?: string;
   max?: number;
-  min?: number;
   /** No taller than this, however much room there is. */
   most?: number;
   strong?: boolean;
@@ -54,16 +53,19 @@ interface Said {
 
 /** The review in quotation marks, or the film's own tagline when nothing was written. */
 function said(stage: Stage, film: FilmSubject, at: { x: number; w: number }, options: Said = {}): Filling {
-  const { align, color, max = 54, min = 28, most = Infinity, strong, bare } = options;
+  const { align, color, max = 54, most = Infinity, strong, bare } = options;
   const own = stage.words.quote;
   const words = (own?.text ?? film.quote)?.trim();
   const text = words ? (bare ? words.replace(/^“|”$/g, "") : quoted(words)) : (film.details?.tagline ?? undefined);
   // What the person typed gets its quotation marks as well.
   const speaking = words && own?.text !== undefined ? { ...stage, words: { ...stage.words, quote: { ...own, text } } } : stage;
+  // A long review needs every bit of room, in print that is still read on a phone. It is hard to read centred.
+  const long = (text?.length ?? 0) > 320;
+  const min = 24;
   return (room) => {
-    if (!text || (own?.text !== undefined && !words) || room < min * 1.4) return null;
-    return passage(speaking, text, { x: at.x, y: 0, w: at.w, h: Math.min(room, most) }, {
-      id: words ? "quote" : "tagline", label: words ? "Quote" : "Tagline", max: Math.round(max * (isTall(stage) ? 1.12 : 1)), min, leading: 1.36, align, color, face: strong ? stage.strong : stage.body,
+    if (!stage.show.review || !text || (own?.text !== undefined && !words) || room < min * 1.4) return null;
+    return passage(speaking, text, { x: at.x, y: 0, w: at.w, h: long ? room : Math.min(room, most) }, {
+      id: words ? "quote" : "tagline", label: words ? "Quote" : "Tagline", max: Math.round(max * (isTall(stage) ? 1.12 : 1)), min, leading: 1.36, align: long ? "left" : align, color, face: strong ? stage.strong : stage.body,
     });
   };
 }
@@ -86,6 +88,58 @@ const middle = (stage: Stage, share: number) => {
 };
 
 const still = (film: FilmSubject) => film.still ?? film.poster;
+
+/** Nothing but what was said, on the film's picture. */
+export const justReview: ReviewTemplate = (stage, film) => {
+  const { safe, palette } = stage;
+  const at = { ...middle(stage, isWide(stage) ? 0.7 : 0.94), y: 0 };
+  const foot = column(
+    [
+      [stars(stage, film.entry.rating, { ...at, size: 44, align: "center" }), 0],
+      [small(stage, "film", "Film", [film.entry.title, year(stage, film)].filter(Boolean).join(", "), at, { align: "center", strong: true }), 20],
+      [handle(stage, { ...at, align: "center", color: palette.ink, size: 28 }), 2],
+    ],
+    safe,
+    "bottom",
+  );
+  const area = { y: safe.y, h: foot[0].box.y - 56 - safe.y };
+  return [
+    backdrop(still(film), full(stage), "plain", { dim: 0.5, fades: [{ edge: "bottom", reach: 0.4 }] }),
+    ...column([[said(stage, film, at, { align: "center", max: 84, strong: true }), 0]], area, "middle"),
+    ...foot,
+  ];
+};
+
+/** The poster hanging in front of the film's picture, with the review under it. It gives way to a long one. */
+export const floating: ReviewTemplate = (stage, film) => {
+  // A wide card has no height to hang it in.
+  if (isWide(stage)) return beside(stage, film);
+  const { safe, palette } = stage;
+  const tall = isTall(stage);
+  const at = { ...middle(stage, 0.92), y: 0 };
+  const gap = film.poster ? (tall ? 64 : 36) : 0;
+  const least = film.poster ? safe.h * (tall ? 0.2 : 0.24) : 0;
+  const words = column(
+    [
+      [filmTitle(stage, film.entry.title, { ...at, h: stage.h * 0.1 }, { align: "center", maxLines: 2, maxSize: 110 }), 0],
+      [small(stage, "facts", "Year and director", yearAndDirector(stage, film), at, { align: "center" }), 22],
+      [stars(stage, film.entry.rating, { ...at, size: tall ? 54 : 44, align: "center" }), tall ? 26 : 18],
+      [said(stage, film, at, { align: "center", max: tall ? 48 : 40, most: stage.h * 0.3 }), tall ? 36 : 24],
+      [small(stage, "date", "Date", watchedLine(stage, film.entry), at, { align: "center", size: 26 }), tall ? 36 : 22],
+      [handle(stage, { ...at, align: "center", color: palette.ink, size: 26 }), 2],
+    ],
+    { y: 0, h: safe.h - least - gap },
+    "top",
+  );
+  const last = words[words.length - 1].box;
+  const h = film.poster ? Math.min(safe.h * (tall ? 0.52 : 0.5), safe.h - gap - last.y - last.h) : 0;
+  const top = safe.y + (safe.h - h - gap - last.y - last.h) / 2;
+  return [
+    backdrop(still(film), full(stage), film.still ? "plain" : "soft", { dim: 0.46, fades: [{ edge: "bottom", reach: 0.6 }] }),
+    poster(film.poster, { x: (stage.w - h / 1.5) / 2, y: top, w: h / 1.5, h }, { radius: 22, shadow: true }),
+    ...words.map((layer) => ({ ...layer, box: { ...layer.box, y: layer.box.y + top + h + gap } })),
+  ];
+};
 
 /** Words first, then the film, all centred over the foot of the still. */
 export const classic: ReviewTemplate = (stage, film) => {
@@ -201,7 +255,7 @@ export const beside: ReviewTemplate = (stage, film) => {
         [small(stage, "year", "Year", year(stage, film), at, { color: palette.tint, strong: true }), 26],
         [small(stage, "director", "Director", directed(stage, film), at, { size: 28 }), 2],
         [stars(stage, film.entry.rating, { ...at, size: 48 }), 34],
-        [said(stage, film, at, { max: 46, min: 26, most: stage.h * 0.4 }), 38],
+        [said(stage, film, at, { max: 46, most: stage.h * 0.4 }), 38],
         [small(stage, "date", "Date", watchedLine(stage, film.entry), at, { size: 26 }), 38],
         [handle(stage, { ...at, size: 28, color: palette.ink }), 2],
       ],
@@ -215,7 +269,7 @@ export const beside: ReviewTemplate = (stage, film) => {
 export const magazine: ReviewTemplate = (stage, film) => {
   const { safe, palette } = stage;
   const at = { ...measure(stage, 0.7), y: 0 };
-  const word = small(stage, "tag", "Label", t("REVIEW"), { x: safe.x, y: 0, w: safe.w / 2 }, { strong: true, size: 28, color: palette.onTint }) as TextLayer;
+  const word = small(stage, "tag", "Label", t(stage.show.review && (stage.words.quote?.text ?? film.quote) ? "REVIEW" : "WATCHED"), { x: safe.x, y: 0, w: safe.w / 2 }, { strong: true, size: 28, color: palette.onTint }) as TextLayer;
   const tag = { x: safe.x, y: safe.y, w: stage.type.width(word.lines[0].text, word.face, word.size) + 48, h: word.box.h + 24 };
   const top = { y: tag.y + tag.h + 40, h: safe.y + safe.h - tag.y - tag.h - 40 };
   return [
@@ -357,7 +411,7 @@ export const gazette: ReviewTemplate = (stage, film) => {
   const room = foot - under;
   const words = column(
     [
-      [said(stage, film, text, { max: 46, min: 24, color: PRINT }), 0],
+      [said(stage, film, text, { max: 46, color: PRINT }), 0],
       [small(stage, "date", "Date", watchedLine(stage, film.entry), at, { color: PRINT_DIM, size: 26 }), 28],
     ],
     { y: 0, h: wide ? room : room * 0.64 - 36 },
@@ -431,7 +485,7 @@ export const wrapped: ReviewTemplate = (stage, film) => {
   const review = column(
     [
       [headline({ ...stage, words: {} }, "“", { ...words, h: 60 }, { id: "mark", label: "Quotation mark", face: stage.strong, maxLines: 1, maxSize: 150, color: palette.tint }), 0],
-      [said(stage, film, words, { max: 44, min: 26, strong: true, bare: true, most: stage.h * 0.26 }), 0],
+      [said(stage, film, words, { max: 44, strong: true, bare: true, most: stage.h * 0.26 }), 0],
       [small(stage, "date", "Date", watchedLine(stage, film.entry), words, { color: palette.dim, size: 26 }), 24],
     ],
     { y: safe.y + safe.h * 0.56, h: safe.h * 0.44 },

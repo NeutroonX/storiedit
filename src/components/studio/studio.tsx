@@ -126,7 +126,8 @@ function Workbench({ subject, onChange }: { subject: Subject; onChange: () => vo
       </div>
 
       <aside className="glass-bar flex min-h-0 flex-col max-lg:rounded-t-4xl lg:mr-6 lg:mb-6 lg:rounded-4xl">
-        <div className={cn("no-scrollbar min-h-0 overflow-y-auto overscroll-contain px-5 pt-5 pb-5 max-lg:h-[min(40dvh,24rem)] lg:order-2 lg:flex-1", !open && "max-lg:hidden")}>
+        {/* A new panel starts at its top, wherever the last one was left. */}
+        <div key={layer ? "layer" : tool} className={cn("no-scrollbar min-h-0 overflow-y-auto overscroll-contain px-5 pt-5 pb-5 max-lg:h-[min(40dvh,24rem)] lg:order-2 lg:flex-1", !open && "max-lg:hidden")}>
           {layer ? (
             <LayerPanel
               key={layer.id}

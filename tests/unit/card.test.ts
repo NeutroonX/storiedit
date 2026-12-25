@@ -6,7 +6,7 @@ import { foundPicture, holdsPhoto, nameMade, readMade } from "@/lib/card/made/na
 import { layerAt, stacked } from "@/lib/card/paint";
 import { watermark } from "@/lib/card/scene";
 import { decodeCard, encodeCard, type SharedCard } from "@/lib/card/share-link";
-import { filmCard, isSetTemplate, setCard, TEMPLATES, type TemplateId } from "@/lib/card/templates";
+import { filmCard, isSetTemplate, setCard, showsPoster, showsStill, stylesFor, TEMPLATES, type TemplateId } from "@/lib/card/templates";
 import { recapSlides } from "@/lib/card/templates/recap";
 import { balance, fitPassage } from "@/lib/card/text";
 import { PLAIN, WATERMARK, withWatermark } from "@/lib/card/style";
@@ -104,6 +104,23 @@ describe("templates", () => {
     expect(quoteOn("classic", "")).toBeNull();
   });
 
+  it("say truly which pictures they show", () => {
+    for (const template of (Object.keys(TEMPLATES) as TemplateId[]).filter((id) => !isSetTemplate(id))) {
+      const sources = new Set(formats.flatMap((format) => build(template, stage(format), "Her")).flatMap((layer) => (layer.type === "art" ? [layer.src] : [])));
+      expect([...sources].some((src) => src.endsWith("/p.jpg")), `${template} poster`).toBe(showsPoster(template));
+      expect([...sources].some((src) => src.endsWith("/b.jpg")), `${template} still`).toBe(showsStill(template));
+    }
+  });
+
+  it("show a review only when asked to, and are all found in one list or the other", () => {
+    const listed = (review: boolean) => stylesFor(review).flatMap(({ ids }) => ids);
+    expect(new Set([...listed(true), ...listed(false)]).size).toBe(Object.keys(TEMPLATES).filter((id) => !isSetTemplate(id as TemplateId)).length);
+    for (const [review, ids] of [[true, listed(true)], [false, listed(false)]] as const) for (const id of ids) {
+      const on = { ...stage("story"), show: { ...PLAIN.show, review } };
+      expect(build(id, on, "Her").some((layer) => layer.id === "quote"), id).toBe(review);
+    }
+  });
+
   it("rail and contact sheet show every film of a set", () => {
     for (const template of ["rail", "contact"] as const) for (const format of formats) {
       const drawn = build(template, stage(format), "Heat").filter((layer) => layer.id.startsWith("film-"));
@@ -136,6 +153,11 @@ describe("type fitting", () => {
   it("breaks lines so the widest is as narrow as it can be", () => {
     expect(balance([50, 20, 20, 50], 10, 2)).toEqual([0, 2]);
     expect(balance([10, 10, 100], 10, 2)).toEqual([0, 2]);
+  });
+
+  it("ends a review that cannot fit with a whole sentence, inside its marks", () => {
+    const { lines } = fitPassage(type, `“${"One two three. ".repeat(60).trim()}”`, { family: "Test", weight: 400 }, { w: 400, h: 300 }, { max: 60, min: 30, leading: 1.3 });
+    expect(lines.at(-1)).toMatch(/three\.”$/);
   });
 
   it("ends a passage that cannot fit with an ellipsis", () => {
