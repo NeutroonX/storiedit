@@ -17,7 +17,7 @@ const ROUTES = [
 ] as const;
 
 /** Pages that need the whole screen bring their own way back, and visitors without an invite have nowhere to go yet. */
-const WITHOUT_BAR = new Set(["/studio", "/wrapped", "/s", "/invite", "/privacy"]);
+const WITHOUT_BAR = new Set(["/studio", "/wrapped", "/s", "/invite"]);
 
 export function NavBar() {
   const pathname = usePathname();

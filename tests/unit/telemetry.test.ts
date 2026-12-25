@@ -42,7 +42,6 @@ describe("the invite email", () => {
     const { text, html } = inviteEmail("ABCD-EFGH-JKMN", "https://example.com", new Date("2026-12-23"));
     for (const body of [text, html]) {
       expect(body).toContain("https://example.com/invite#ABCD-EFGH-JKMN");
-      expect(body).toContain("https://example.com/privacy");
     }
     expect(html).toContain("Dec 23, 2026");
   });

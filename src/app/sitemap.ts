@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { siteAddress } from "@/lib/site";
 
-/** Only the pages that open without an invite. Every other address leads to the first of them. */
+/** Only the page that opens without an invite. Every other address leads to it. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  return ["/invite", "/privacy"].map((path) => ({ url: `${siteAddress()}${path}` }));
+  return [{ url: `${siteAddress()}/invite` }];
 }

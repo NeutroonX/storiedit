@@ -34,7 +34,6 @@ export default function SharedPage(props: Props) {
         <Card {...props} />
       </Suspense>
       <MadeBy className="text-sm text-quiet" />
-      <Link href="/privacy" className="text-sm text-quiet underline decoration-line underline-offset-4 hover:text-foreground">Privacy</Link>
     </main>
   );
 }

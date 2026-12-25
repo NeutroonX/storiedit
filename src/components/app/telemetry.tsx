@@ -9,7 +9,7 @@ import { flush, report, track } from "@/lib/telemetry/track";
 
 const reportSpeed = ({ name, value }: { name: string; value: number }) => track("speed", name, { value: Math.round(value * 1000) / 1000 });
 
-/** Draws nothing. What is collected, and why, is written on the privacy page. */
+/** Draws nothing. Notes how the site is used and what goes wrong. */
 export function Telemetry() {
   const pathname = usePathname();
   useEffect(() => track("page", pathname), [pathname]);

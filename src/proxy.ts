@@ -46,7 +46,6 @@ const OPEN = new Set([
   "/api/invite/join",
   "/api/invite/redeem",
   "/s",
-  "/privacy",
   "/api/telemetry",
   "/api/img",
   "/api/og",

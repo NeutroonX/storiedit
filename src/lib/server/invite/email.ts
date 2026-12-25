@@ -16,7 +16,7 @@ and press "Let me in". The code works once, and that browser stays unlocked afte
 
 If you did not ask for this, ignore it and nothing happens.
 
-Made by ${MAKER.name}. Privacy: ${site}/privacy`;
+Made by ${MAKER.name}.`;
 
   const ui = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
   const poster = "Antonio,Oswald,Impact,'Arial Narrow Bold','Arial Narrow',Arial,sans-serif";
@@ -46,7 +46,7 @@ Made by ${MAKER.name}. Privacy: ${site}/privacy`;
 </td></tr>
 <tr><td align="center" style="padding:32px 0 26px"><a href="${link}" style="display:block;background:${paper};color:${ink};border-radius:999px;padding:18px 24px;font-family:${ui};font-size:17px;font-weight:700;text-decoration:none">Open Storied IT</a></td></tr>
 <tr><td style="font-family:${ui};font-size:15px;line-height:24px;color:#bdbdc2;padding-bottom:36px">The button fills in your code, so all you do is press “Let me in”. Your code works once, and that browser stays unlocked. You can also type it at <a href="${site}/invite" style="color:${paper}">${host}/invite</a>.</td></tr>
-<tr><td style="border-top:1px solid #2c2c2e;padding-top:22px;font-family:${ui};font-size:13px;line-height:21px;color:#98989d">If you did not ask for this, ignore it and nothing happens.<br>Made by <a href="${MAKER.url}" style="color:#d1d1d6">${MAKER.name}</a>. <a href="${site}/privacy" style="color:#d1d1d6">Privacy</a></td></tr>
+<tr><td style="border-top:1px solid #2c2c2e;padding-top:22px;font-family:${ui};font-size:13px;line-height:21px;color:#98989d">If you did not ask for this, ignore it and nothing happens.<br>Made by <a href="${MAKER.url}" style="color:#d1d1d6">${MAKER.name}</a>.</td></tr>
 </table></td></tr></table>
 </body></html>`;
 
