@@ -75,7 +75,7 @@ export function mark(stage: Stage, site: string): Layer[] {
   const name = title(stage, "Storied IT", { x: left, y: y + 3, w: 320, h: 60 }, { face: { ...stage.faceOf("system"), tracking: -0.035 }, maxLines: 1, maxSize: 46, color: "#ffffff", id: WATERMARK, label: "Watermark" });
   const logo = { w: markWidth("letterboxd", 27), h: 27 };
   const middle = y + MARK / 2;
-  const from = small(stage, "from", "Source", t("from"), { x: x + w - logo.w - 214, y: 0, w: 200 }, { size: 23, align: "right" })!;
+  const from = small(stage, "from", "Source", t("for"), { x: x + w - logo.w - 214, y: 0, w: 200 }, { size: 23, align: "right" })!;
   return [
     { type: "mark", id: "mark", label: "Watermark", mark: "storied", box: { x, y, w: wide, h: MARK } },
     name,
