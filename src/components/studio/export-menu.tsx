@@ -81,7 +81,7 @@ export function ExportMenu({ name, subject, card, edits, disabled }: Props) {
       film: subject.kind === "film"
         ? {
             still,
-            quote: excerpt(subject.entry.review)?.slice(0, 1200) ?? null,
+            quote: excerpt(subject.entry.review, design.length),
             watchedOn: subject.entry.watchedOn,
             rewatch: subject.entry.rewatch,
             directors: details?.directors.slice(0, 3) ?? [],

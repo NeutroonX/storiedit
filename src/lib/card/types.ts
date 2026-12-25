@@ -80,6 +80,8 @@ export interface Fade {
   reach: number;
   /** Share of the reach that is already solid ground. */
   solid?: number;
+  /** What the art turns to, where that is not the card's ground. */
+  into?: string;
 }
 
 export interface ArtLayer extends LayerBase {
@@ -135,8 +137,8 @@ export interface ShapeLayer extends LayerBase {
   stroke?: number;
   /** Bite taken out of both sides, for the ticket. */
   notch?: { y: number; r: number };
-  /** Opacity at the top and bottom edge, for a shade that deepens downwards. */
-  veil?: { from: number; to: number };
+  /** Opacity at both ends of a shade, which runs from the top down or, `slanted`, from corner to corner. */
+  veil?: { from: number; to: number; start?: number; end?: number; slanted?: boolean };
   /** Draws the outline as a ring from the top on, this share of the way round. */
   arc?: number;
   /** Cuts the ends of such a ring straight, where they are round otherwise. */
@@ -222,6 +224,7 @@ export interface MarkLayer extends LayerBase {
 export type Layer = ArtLayer | TextLayer | ShapeLayer | StarsLayer | LeaderLayer | GlobeLayer | MarkLayer | WalkLayer | SeatsLayer;
 
 export interface Toggles {
+  review: boolean;
   rating: boolean;
   date: boolean;
   credits: boolean;

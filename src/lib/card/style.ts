@@ -28,7 +28,7 @@ export const withWatermark = (edits: Edits, shown: boolean): Edits =>
 
 export const PLAIN: Omit<Style, "tint"> = {
   voice: "poster",
-  show: { rating: true, date: true, credits: true, rewatch: true, handle: true },
+  show: { review: true, rating: true, date: true, credits: true, rewatch: true, handle: true },
   rating: "stars",
   treatment: null,
   grade: NEUTRAL,

@@ -27,11 +27,11 @@ function filmRow(stage: Stage, film: FilmSubject): (Layer | null)[] {
 export const shout: QuoteTemplate = (stage, film) => {
   const { safe } = stage;
   const area = { x: safe.x, y: safe.y, w: safe.w, h: safe.h - 280 };
-  const words = film.quote ?? "";
+  const words = stage.words.quote?.text ?? film.quote ?? "";
   const probe = fitHeadline(stage.type, words, stage.head, area, { maxLines: 9, maxSize: 360, leading: 1.02, tracking: 0 });
   const quote = probe.size >= 84
     ? title(stage, words, area, { maxLines: 9, maxSize: 360, id: "quote", label: "Quote" })
-    : passage(stage, words, area, { id: "quote", label: "Quote", face: stage.head, max: 84, min: 36, leading: 1.14 });
+    : passage(stage, words, area, { id: "quote", label: "Quote", face: stage.head, max: 84, min: 24, leading: 1.14 });
   return [
     backdrop(film.still ?? film.poster, { x: 0, y: 0, w: stage.w, h: stage.h }, "tinted", { dim: 0.6, fades: [{ edge: "bottom", reach: 0.4, solid: 0.3 }] }),
     quote,
@@ -48,7 +48,7 @@ export const column: QuoteTemplate = (stage, film) => {
   const area = { x: safe.x, y: top, w: wide ? safe.w * 0.5 : safe.w, h: safe.y + safe.h - 280 - top };
   return [
     backdrop(film.still ?? film.poster, art, "plain", { fades: wide ? [{ edge: "left", reach: 0.6 }] : [{ edge: "bottom", reach: 0.6 }] }),
-    passage(stage, film.quote ?? "", area, { id: "quote", label: "Quote", max: 66, min: 30, leading: 1.36, anchor: "bottom", face: stage.head.caps ? stage.strong : { ...stage.head, weight: 500 } }),
+    passage(stage, film.quote ?? "", area, { id: "quote", label: "Quote", max: 66, min: 24, leading: 1.36, anchor: "bottom", face: stage.head.caps ? stage.strong : { ...stage.head, weight: 500 } }),
     ...filmRow(stage, film),
   ];
 };

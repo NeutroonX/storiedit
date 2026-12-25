@@ -80,7 +80,7 @@ export function wrap(type: Typesetter, text: string, face: Face, size: number, w
   return lines;
 }
 
-/** Shrinks a passage to fit, then cuts it at a word when even the smallest size is too long. */
+/** Shrinks a passage to fit. When even the smallest size is too long, it ends with the last whole sentence, or at a word. */
 export function fitPassage(
   type: Typesetter,
   text: string,
@@ -95,9 +95,13 @@ export function fitPassage(
   const size = options.min;
   const room = Math.max(1, Math.floor(box.h / (size * options.leading)));
   const lines = wrap(type, text, face, size, box.w).slice(0, room);
+  const close = text.startsWith("“") && text.endsWith("”") ? "”" : "";
+  const shown = lines.join(" ");
+  const sentences = /^.*[.!?…](?=\s)/.exec(shown)?.[0] ?? "";
+  if (sentences.length > shown.length * 0.6) return { lines: wrap(type, sentences + close, face, size, box.w).slice(0, room), size };
   let last = lines[room - 1] ?? "";
-  while (last.includes(" ") && type.width(`${last}…`, face, size) > box.w) last = last.slice(0, last.lastIndexOf(" "));
-  lines[room - 1] = `${last.replace(/[\s,.;:–—-]+$/, "")}…`;
+  while (last.includes(" ") && type.width(`${last}…${close}`, face, size) > box.w) last = last.slice(0, last.lastIndexOf(" "));
+  lines[room - 1] = `${last.replace(/[\s,.;:–—-]+$/, "")}…${close}`;
   return { lines, size };
 }
 

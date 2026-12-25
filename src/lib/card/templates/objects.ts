@@ -447,7 +447,7 @@ export const subtitle: FilmTemplate = (stage, film) => {
   const foot = safe.y + safe.h - 44;
   return [
     backdrop(film.still ?? film.poster, picture, "plain", { fades: [{ edge: "bottom", reach: 0.7 }] }),
-    passage(stage, film.quote ?? "", words, { id: "quote", label: "Quote", max: 58, min: 30, leading: 1.3, align: "center", anchor: "bottom", face: stage.strong, color: "#f7e98e" }),
+    passage(stage, film.quote ?? "", words, { id: "quote", label: "Quote", max: 58, min: 24, leading: 1.3, align: "center", anchor: "bottom", face: stage.strong, color: "#f7e98e" }),
     small(stage, "film", "Film", [film.entry.title, film.entry.year].filter(Boolean).join(", "), { x: safe.x, y: foot, w: safe.w * 0.66 }, { strong: true, size: 30 }),
     handle(stage, { x: safe.x + safe.w * 0.68, y: foot, w: safe.w * 0.32, align: "right" }),
     isTall(stage) || !wide ? stars(stage, film.entry.rating, { x: safe.x, y: safe.y, w: safe.w, size: 44, align: "center", color: palette.ink }) : null,

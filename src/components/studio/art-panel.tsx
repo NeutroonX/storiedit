@@ -12,6 +12,7 @@ import type { Edits, Layer } from "@/lib/card/types";
 import type { DiaryEntry } from "@/lib/film/types";
 import { isMade } from "@/lib/card/made/name";
 import { isLocal } from "@/lib/card/source";
+import { showsPoster, showsStill, TEMPLATES } from "@/lib/card/templates";
 import { creditOf } from "@/lib/film/entry";
 import { isPhoto, savePhoto } from "@/lib/photos";
 import { useStudio, type Subject } from "@/lib/store/studio";
@@ -33,6 +34,7 @@ interface Props {
 }
 
 export function ArtPanel({ subject, card, slot, onSlot, background, edits }: Props) {
+  const template = useStudio((state) => state.design.template);
   const treatment = useStudio((state) => state.design.treatment);
   const update = useStudio((state) => state.update);
   const setFilmPoster = useStudio((state) => state.setFilmPoster);
@@ -46,17 +48,18 @@ export function ArtPanel({ subject, card, slot, onSlot, background, edits }: Pro
   const film = set ? (card.films.find((item) => slot.kind === "film" && item.id === slot.id) ?? card.films[0]) : subject.entry;
   const borrowed = other !== null && other !== "search" ? other : null;
   const { data: details, isPending } = useFilm(borrowed ?? film);
-  const behind = slot.kind === "still";
+  const hasPoster = showsPoster(template);
+  const behind = slot.kind === "still" || !hasPoster;
   const current = behind ? (ground ?? (set ? null : card.still)) : set ? film.poster : card.poster;
 
   const choose = useCallback(
     (src: string, merge?: string) => {
-      // On a set only the drawn layer can stand behind the posters, and it takes any picture.
-      if (behind) update(set || isMade(src) ? { ground: src } : { still: src, ground: null }, merge);
+      // Where a layout has no still, only the drawn layer can stand behind the posters, and it takes any picture.
+      if (behind) update(!showsStill(template) || isMade(src) ? { ground: src } : { still: src, ground: null }, merge);
       else if (set) setFilmPoster(film.id, src, merge);
       else update({ poster: src }, merge);
     },
-    [set, film.id, behind, setFilmPoster, update],
+    [set, film.id, behind, template, setFilmPoster, update],
   );
   const take = useCallback(
     async (picked: Blob) => {
@@ -110,7 +113,7 @@ export function ArtPanel({ subject, card, slot, onSlot, background, edits }: Pro
 
   return (
     <div className="space-y-6">
-      {!borrowed && (
+      {!borrowed && hasPoster && (
         <SegmentedControl
           block
           size="lg"
@@ -120,6 +123,7 @@ export function ArtPanel({ subject, card, slot, onSlot, background, edits }: Pro
           onValueChange={(value) => onSlot(value === "behind" ? { kind: "still" } : set ? { kind: "film", id: film.id } : { kind: "poster" })}
         />
       )}
+      {!borrowed && !hasPoster && <p className="text-sm text-quiet">{t("{style} shows one picture, the background. For a poster, pick a style under “With the poster”.", { style: TEMPLATES[template].name })}</p>}
       {borrowed ? (
         <div className="flex items-center gap-2">
           <BackButton onClick={() => setOther(null)} />
@@ -169,13 +173,13 @@ export function ArtPanel({ subject, card, slot, onSlot, background, edits }: Pro
       {ground && behind && <Button variant="glass" className="w-full" onClick={() => update({ ground: null })}>{t("Use the layout's own background")}</Button>}
       {!behind && posters.length > 0 && <Pictures {...groups[0]} current={current} onPick={choose} />}
       {!behind && <CoverPicker key={film.id} label="Designed for this film" current={current} tints={card.tints} title={(borrowed ?? film).title} credit={creditOf(borrowed ?? film, details)} pictures={inside} onPick={choose} />}
-      {behind && <BackgroundPicker label="Drawn backgrounds" current={current} tints={card.tints} onPick={choose} />}
       {stills.length > 0 && <Pictures {...groups[1]} current={current} onPick={choose} />}
+      {behind && <BackgroundPicker label="Drawn backgrounds" current={current} tints={card.tints} onPick={choose} />}
       {behind && posters.length > 0 && <Pictures {...groups[0]} current={current} onPick={choose} />}
       <TmdbKeyPrompt />
       {!isPending && !posters.length && !stills.length && <p className="text-quiet">{t("No artwork was found for this film. Upload your own, or borrow from another film.")}</p>}
 
-      {background?.type === "art" && (
+      {behind && background?.type === "art" && (
         <div className="space-y-5 border-t pt-6">
           <Field label="Background style">
             <SegmentedControl
@@ -194,18 +198,25 @@ export function ArtPanel({ subject, card, slot, onSlot, background, edits }: Pro
   );
 }
 
+/** Rows shown before "Show all", so what follows is not a long way down. */
+const FIRST_ROWS = 2;
+
 function Pictures({ label, sources, wide, current, onPick }: { label: "Posters" | "Stills"; sources: string[]; wide: boolean; current: string | null; onPick: (src: string) => void }) {
+  const [all, setAll] = useState(false);
+  const first = FIRST_ROWS * (wide ? 2 : 3);
+  const listed = all ? sources : sources.filter((src, i) => i < first || src === current);
   return (
     <Field label={label}>
       <ul className={cn("grid gap-3", wide ? "grid-cols-2" : "grid-cols-3")}>
-        {sources.map((src, i) => (
+        {listed.map((src) => (
           <li key={src}>
-            <button type="button" aria-label={`${t(label)} ${i + 1}`} aria-pressed={src === current} onClick={() => onPick(src)} className={cn("block w-full rounded-2xl", src === current && "outline-2 outline-offset-2 outline-white")}>
+            <button type="button" aria-label={`${t(label)} ${sources.indexOf(src) + 1}`} aria-pressed={src === current} onClick={() => onPick(src)} className={cn("block w-full rounded-2xl", src === current && "outline-2 outline-offset-2 outline-white")}>
               <PosterImage src={src} title="" className={wide ? "aspect-video" : undefined} />
             </button>
           </li>
         ))}
       </ul>
+      {listed.length < sources.length && <Button variant="ghost" className="mt-2 -ml-5" onClick={() => setAll(true)}>{t("Show all {n}", { n: sources.length })}</Button>}
     </Field>
   );
 }

@@ -374,7 +374,8 @@ function silhouette(image: ImageBitmap, color: string): HTMLCanvasElement {
 }
 
 /** Smoothstep stops: a straight two-stop ramp shows a visible edge on OLED black. */
-function drawFade(ctx: Ctx, { x, y, w, h }: Box, { edge, reach, solid = 0 }: Fade, ground: string) {
+function drawFade(ctx: Ctx, { x, y, w, h }: Box, { edge, reach, solid = 0, into }: Fade, fallback: string) {
+  const ground = into ?? fallback;
   const ends: Record<Fade["edge"], [number, number, number, number]> = {
     top: [x, y, x, y + h * reach],
     bottom: [x, y + h, x, y + h * (1 - reach)],
@@ -450,9 +451,10 @@ function drawShape(ctx: Ctx, layer: ShapeLayer, grown: number) {
     return;
   }
   if (layer.veil) {
-    const gradient = ctx.createLinearGradient(0, y, 0, y + h);
-    gradient.addColorStop(0, rgba(layer.color, layer.veil.from));
-    gradient.addColorStop(0.85, rgba(layer.color, layer.veil.to));
+    const { from, to, start = 0, end = 0.85, slanted } = layer.veil;
+    const gradient = slanted ? ctx.createLinearGradient(x, y, x + w, y + h) : ctx.createLinearGradient(0, y, 0, y + h);
+    gradient.addColorStop(start, rgba(layer.color, from));
+    gradient.addColorStop(end, rgba(layer.color, to));
     ctx.fillStyle = gradient;
   } else {
     ctx.fillStyle = layer.color;

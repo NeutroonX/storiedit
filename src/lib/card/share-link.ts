@@ -1,6 +1,7 @@
 import { deflateSync, inflateSync, strFromU8, strToU8 } from "fflate";
 import { z } from "zod";
 import { NEUTRAL } from "@/lib/engine/grade";
+import { LONGEST_REVIEW } from "@/lib/film/excerpt";
 import { isMade, readMade } from "./made/name";
 import { TEMPLATES, type TemplateId } from "./templates";
 import { VOICE_IDS } from "./voices";
@@ -43,7 +44,7 @@ const SharedCard = z.object({
   format: z.enum(["story", "portrait", "square", "wide"]),
   voice: Voice,
   tint: Hex,
-  show: z.object({ rating: z.boolean(), date: z.boolean(), credits: z.boolean(), rewatch: z.boolean(), handle: z.boolean() }),
+  show: z.object({ review: z.boolean().default(true), rating: z.boolean(), date: z.boolean(), credits: z.boolean(), rewatch: z.boolean(), handle: z.boolean() }),
   handle: z.string().max(30).nullable(),
   title: z.string().max(200),
   films: z.array(Film).min(1).max(9),
@@ -51,7 +52,7 @@ const SharedCard = z.object({
   film: z
     .object({
       still: Art,
-      quote: z.string().max(1200).nullable(),
+      quote: z.string().max(LONGEST_REVIEW).nullable(),
       watchedOn: z.iso.date().nullable(),
       rewatch: z.boolean(),
       directors: z.array(z.string().max(120)).max(3),
@@ -68,7 +69,7 @@ const SharedCard = z.object({
   frame: z.object({ width: z.number().min(0).max(200), radius: z.number().min(0).max(300), color: Hex }).nullable().default(null),
   logo: z.object({ src: Art.unwrap(), w: z.number().positive().max(4000), h: z.number().positive().max(4000) }).nullable().default(null),
   ground: Art.default(null),
-  words: z.record(z.string().max(40), z.object({ text: z.string().max(1200).optional(), voice: Voice.optional() })).default({}),
+  words: z.record(z.string().max(40), z.object({ text: z.string().max(LONGEST_REVIEW).optional(), voice: Voice.optional() })).default({}),
   /** Off for older links, which look as they did when they were sent. */
   watermark: z.boolean().default(false),
   extras: z.array(z.object({ id: z.string().max(40), kind: z.enum(["text", "stamp"]) })).max(20).default([]),
