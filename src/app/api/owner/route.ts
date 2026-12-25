@@ -1,5 +1,6 @@
 import { MAKER_CLICK } from "@/lib/maker";
 import type { Asked, OwnerReport } from "@/lib/owner";
+import { idOf, type Feedback } from "@/lib/server/feedback";
 import { isAuto, nameOf, statusOf, type Invite, type Person } from "@/lib/server/invite/invites";
 import { asOwner } from "@/lib/server/owner-guard";
 import { shortly } from "@/lib/server/shortly";
@@ -8,7 +9,7 @@ import { database } from "@/lib/server/supabase";
 const PRIVATE = { headers: { "cache-control": "private, no-store" } };
 
 const EMPTY: OwnerReport = {
-  connected: false, auto: true, totals: { visits: 0, people: 0, errors: 0 }, people: [], signIns: [], errors: [], visits: [], diaries: [], clicks: [], usage: [], speed: [],
+  connected: false, auto: true, totals: { visits: 0, people: 0, errors: 0 }, people: [], messages: [], signIns: [], errors: [], visits: [], diaries: [], clicks: [], usage: [], speed: [],
 };
 
 async function rows<T>(path: string): Promise<T[]> {
@@ -18,7 +19,7 @@ async function rows<T>(path: string): Promise<T[]> {
 
 /**
  * What visitors did. The page asks again after every invite the owner decides on, which changes none of this,
- * so it may be a few seconds old. People, codes and the owner's sign-in are always read afresh.
+ * so it may be a few seconds old. People, codes, messages and the owner's sign-in are always read afresh.
  */
 const activity = shortly(20_000, async () => {
   const [totals, errors, visits, diaries, clicks, usage, speed] = await Promise.all([
@@ -37,10 +38,11 @@ export function GET() {
   return asOwner(async (store, signIns) => {
     if (!store) return Response.json(EMPTY, PRIVATE);
 
-    const [auto, people, codes, happened] = await Promise.all([
+    const [auto, people, codes, messages, happened] = await Promise.all([
       isAuto(store),
       rows<{ path: string; data: Person }>("records?select=path,data&path=like.people/*&limit=1000"),
       rows<{ path: string; data: Invite }>("records?select=path,data&path=like.codes/*&limit=1000"),
+      rows<{ path: string; data: Feedback }>("records?select=path,data&path=like.feedback/*&order=path.desc&limit=300"),
       activity(),
     ]);
     const used = new Map<string, string>();
@@ -52,6 +54,7 @@ export function GET() {
       connected: true,
       auto,
       signIns,
+      messages: messages.map(({ path, data }) => ({ ...data, id: idOf(path) })),
       people: people
         .map(({ path, data }) => {
           const id = path.slice("people/".length, -".json".length);

@@ -16,6 +16,7 @@ import { OWNER, type OwnerReport } from "@/lib/owner";
 import { explain } from "@/lib/words";
 import { device, place } from "./describe";
 import { Invites } from "./invites";
+import { Messages } from "./messages";
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : null);
 
@@ -101,6 +102,8 @@ function Report({ report, onChange }: { report: OwnerReport; onChange: () => Pro
       </dl>
 
       <Invites report={report} onChange={onChange} />
+
+      <Messages messages={report.messages} name={name} onChange={onChange} />
 
       <Section
         title="People"

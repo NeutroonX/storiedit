@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { cn } from "cn";
 import { DiaryForm } from "@/components/app/diary-form";
+import { FeedbackCard } from "@/components/app/feedback";
 import { LiveCard } from "@/components/app/live-card";
 import { Footer } from "@/components/app/footer";
 import { PosterImage } from "@/components/app/poster-image";
@@ -108,6 +109,7 @@ export function Landing({ films, locked = false }: { films: FilmDetails[]; locke
             <Door href="/year" title="Your year, slide by slide" text="Hours, directors, decades and ratings, saved as images or one video. Works best with an export ZIP." art={films[1]?.backdrop} />
           </section>
         )}
+        {!locked && <FeedbackCard className="mt-6" />}
       </main>
       <Footer />
     </div>

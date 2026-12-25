@@ -1,3 +1,5 @@
+import type { FeedbackKind } from "@/lib/feedback";
+
 /** How visits made with the first master code are marked. The same code signs in to the owner's page. */
 export const OWNER = "master-1";
 
@@ -8,6 +10,8 @@ export interface OwnerReport {
   /** Codes go out by themselves, without the owner. */
   auto: boolean;
   people: { id: string; invite: string; email: string; joinedAt: string; sentAt: string | null; usedAt: string | null; status: "waiting" | "declined" | "sent"; asked: Asked | null }[];
+  /** Bugs and wishes, newest first. */
+  messages: (Pick<Visit, "invite" | "device"> & { id: string; kind: FeedbackKind; text: string; at: string; page: string; doneAt: string | null })[];
   signIns: SignIn[];
   errors: { id: number; at: string; name: string; page: string | null; detail: { stack?: string; while?: string } | null; visit: Visit | null }[];
   visits: (Visit & { id: string; started_at: string; seen_at: string; ip: string | null; region: string | null })[];

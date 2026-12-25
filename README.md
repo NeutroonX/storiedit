@@ -103,7 +103,7 @@ Rate limits are counted in memory by each server instance. They slow abuse down 
 
 Diaries, exports, photos and unfinished designs stay on your device.
 
-The live site does record visits: IP address, approximate location, device, the Letterboxd username opened, pages, speed and errors. For people with their own invite, a visit is linked to that invite. IP addresses are erased after 7 days and visits after 90, by a scheduled job in the database. Emails, keys and link contents are removed from error reports before they leave the browser. The [privacy page](https://storiedit.vercel.app/privacy) has the full list.
+The live site does record visits: IP address, approximate location, device, the Letterboxd username opened, pages, speed and errors. For people with their own invite, a visit is linked to that invite. IP addresses are erased after 7 days and visits after 90, by a scheduled job in the database. Bug reports and feature requests sent from the site are kept until the owner deletes them. Emails, keys and link contents are removed from error reports before they leave the browser. The [privacy page](https://storiedit.vercel.app/privacy) has the full list.
 
 A copy you run yourself has no gate and records nothing until you configure it.
 

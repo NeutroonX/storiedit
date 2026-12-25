@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Antonio, Cinzel, Courier_Prime, Inter, Libre_Caslon_Condensed, Limelight, Mr_Dafoe, Unbounded } from "next/font/google";
 import { Ambient } from "@/components/app/ambient";
+import { FeedbackDialog } from "@/components/app/feedback";
 import { NavBar } from "@/components/app/nav-bar";
 import { Providers } from "@/components/app/providers";
 import { Telemetry } from "@/components/app/telemetry";
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Ambient />
           {children}
           <NavBar />
+          <FeedbackDialog />
           <Telemetry />
         </Providers>
       </body>

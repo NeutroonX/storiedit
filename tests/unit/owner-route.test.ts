@@ -29,6 +29,7 @@ beforeEach(() => {
     asked.push(path);
     if (path.includes("owner/log.json")) return Response.json([{ data: { validFrom, signIns: [{ at: "now", ok: true, device: "Firefox", place: null }] }, tag: "1" }]);
     if (path.includes("like.people/")) return Response.json([{ path: `people/${ID}.json`, data: person }]);
+    if (path.includes("like.feedback/")) return Response.json([{ path: "feedback/1798200000000-0a1b2c3d.json", data: { kind: "bug", text: "It broke." } }]);
     if (path === "week_totals") return broken ? new Response("down", { status: 500 }) : Response.json([{ visits: 7, people: 2, errors: 1 }]);
     return Response.json([]);
   });
@@ -44,14 +45,14 @@ const open = async () => (await import("@/app/api/owner/route")).GET();
 const times = (part: string) => asked.filter((path) => path.includes(part)).length;
 
 it("shows a decision at once, without counting every visit again", async () => {
-  expect(await (await open()).json()).toMatchObject({ connected: true, totals: { visits: 7 }, people: [{ id: ID, status: "waiting" }], signIns: [{ device: "Firefox" }] });
+  expect(await (await open()).json()).toMatchObject({ connected: true, totals: { visits: 7 }, people: [{ id: ID, status: "waiting" }], messages: [{ id: "1798200000000-0a1b2c3d", text: "It broke." }], signIns: [{ device: "Firefox" }] });
   expect(times("owner/log.json")).toBe(1);
-  expect(asked).toHaveLength(11);
+  expect(asked).toHaveLength(12);
 
   asked = [];
   person = { ...person, waitingSince: null, declinedAt: START.toISOString() };
   expect(await (await open()).json()).toMatchObject({ totals: { visits: 7 }, people: [{ id: ID, status: "declined" }] });
-  expect(asked).toHaveLength(4);
+  expect(asked).toHaveLength(5);
 
   vi.setSystemTime(START.getTime() + 21_000);
   await open();

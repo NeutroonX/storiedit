@@ -20,6 +20,7 @@ const LIMITS: Record<string, Limits> = {
   "/api/invite/join": limits(3),
   "/api/invite/redeem": limits(10),
   "/api/telemetry": limits(40, 15),
+  "/api/feedback": limits(5),
   "/api/owner/session": limits(5),
 };
 

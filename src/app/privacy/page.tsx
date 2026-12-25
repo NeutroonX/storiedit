@@ -17,12 +17,16 @@ const PARTS: { title: string; body: string[] }[] = [
     title: "When you use the site",
     body: [
       "To fix bugs and see what is useful, we keep: your browser, system, device model when it is offered, screen size, language, time zone and connection type; your IP address and the country, region and city it points to; the site you came from; the pages you open, the layouts and looks you choose, what you export and whether you open the maker’s Letterboxd page; the Letterboxd usernames you open; how fast pages load; and any errors.",
-      "Visits are joined to the invite you came in with, so they are not anonymous. We do not record your screen, what you type or your reviews, and we do not follow you to other sites.",
+      "Visits are joined to the invite you came in with, so they are not anonymous. We do not record your screen, your reviews or what you type, apart from messages you send us, and we do not follow you to other sites.",
     ],
   },
   {
+    title: "When you report a bug or request a feature",
+    body: ["We keep what you write, the page you wrote it on, your browser and device, and the invite you came in with. We use it to fix or build what you ask for, and to write back to you."],
+  },
+  {
     title: "How long we keep it",
-    body: ["IP addresses are erased after 7 days, and everything else about a visit after 90 days. Your email stays on the list until you ask us to remove it."],
+    body: ["IP addresses are erased after 7 days, and everything else about a visit after 90 days. Messages stay until we delete them. Your email stays on the list until you ask us to remove it."],
   },
   {
     title: "Who handles it",
@@ -49,7 +53,7 @@ export default function PrivacyPage() {
           {body.map((text) => <p key={text} className="mt-3 leading-relaxed text-quiet">{text}</p>)}
         </section>
       ))}
-      <p className="mt-10 text-sm text-quiet">Last changed on 23 December 2026.</p>
+      <p className="mt-10 text-sm text-quiet">Last changed on 25 December 2026.</p>
       <MadeBy className="mt-4 text-sm text-quiet" />
     </main>
   );

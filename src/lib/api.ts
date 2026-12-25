@@ -1,3 +1,4 @@
+import type { FeedbackKind } from "@/lib/feedback";
 import type { OwnerReport } from "@/lib/owner";
 import type { DiaryEntry, FilmDetails, Library } from "@/lib/film/types";
 import { visitId } from "@/lib/telemetry/track";
@@ -62,10 +63,15 @@ const send = <T>(method: "POST" | "DELETE", path: string, body: unknown) => get<
 export const askInvite = (email: string) => send<{ status: "sent" | "listed" }>("POST", "/api/invite/join", { email, visit: visitId() });
 export const enterCode = (code: string) => send<{ status: "in" }>("POST", "/api/invite/redeem", { code });
 
+export const sendFeedback = (message: { kind: FeedbackKind; text: string; page: string }) => send<{ status: "sent" }>("POST", "/api/feedback", message);
+
 export const openOwnerPage = (code: string) => send<{ status: "in" }>("POST", "/api/owner/session", { code });
 export const closeOwnerPage = (everywhere: boolean) => send<{ status: "out" }>("DELETE", "/api/owner/session", { everywhere });
 
 export type InviteDecision = { action: "approve" | "decline"; id: string } | { action: "auto"; on: boolean };
 export const decideInvite = (decision: InviteDecision) => send<{ status: "done" }>("POST", "/api/owner/invites", decision);
+
+export type FeedbackDecision = { action: "done" | "open" | "delete"; id: string };
+export const settleFeedback = (decision: FeedbackDecision) => send<{ status: "done" }>("POST", "/api/owner/feedback", decision);
 
 export const fetchOwnerReport = (signal?: AbortSignal) => get<OwnerReport>("/api/owner", signal);
