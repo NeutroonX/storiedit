@@ -92,6 +92,18 @@ describe("templates", () => {
     });
   }
 
+  it("put a review in quotation marks once, also after it was edited on the card", () => {
+    const film = entry({ review: "The stairs." });
+    const quoteOn = (template: "classic" | "wrapped", text?: string) => {
+      const on: Stage = { ...stage("story"), words: text === undefined ? {} : { quote: { text } } };
+      const layer = filmCard(template, { entry: film, details: details(), poster: null, still: null, quote: film.review })(on).find((item) => item?.id === "quote");
+      return layer?.type === "text" ? layer.lines.map((line) => line.text).join(" ") : null;
+    };
+    for (const text of [undefined, "The stairs.", "“The stairs.”", "The stairs.”"]) expect(quoteOn("classic", text)).toBe("“The stairs.”");
+    expect(quoteOn("wrapped", "“The stairs.”")).toBe("The stairs.");
+    expect(quoteOn("classic", "")).toBeNull();
+  });
+
   it("rail and contact sheet show every film of a set", () => {
     for (const template of ["rail", "contact"] as const) for (const format of formats) {
       const drawn = build(template, stage(format), "Heat").filter((layer) => layer.id.startsWith("film-"));

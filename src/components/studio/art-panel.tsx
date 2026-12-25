@@ -12,6 +12,7 @@ import type { Edits, Layer } from "@/lib/card/types";
 import type { DiaryEntry } from "@/lib/film/types";
 import { isMade } from "@/lib/card/made/name";
 import { isLocal } from "@/lib/card/source";
+import { templateIds } from "@/lib/card/templates";
 import { creditOf } from "@/lib/film/entry";
 import { isPhoto, savePhoto } from "@/lib/photos";
 import { useStudio, type Subject } from "@/lib/store/studio";
@@ -19,6 +20,7 @@ import { explain, t } from "@/lib/words";
 import { Field, SliderField } from "./field";
 import { FilmSearch } from "./film-search";
 import { BackgroundPicker, CoverPicker } from "./made-picker";
+import { TemplateGrid } from "./template-grid";
 
 /** Which picture of the card is being chosen: a film's poster or background, or one film of a set. */
 export type Slot = { kind: "poster" } | { kind: "still" } | { kind: "film"; id: string };
@@ -110,6 +112,11 @@ export function ArtPanel({ subject, card, slot, onSlot, background, edits }: Pro
 
   return (
     <div className="space-y-6">
+      {!set && !borrowed && (
+        <Field label="Choose template">
+          <TemplateGrid ids={templateIds("review")} compose={card.compose} label={t("Choose template")} className="grid-cols-4 gap-x-2.5" />
+        </Field>
+      )}
       {!borrowed && (
         <SegmentedControl
           block

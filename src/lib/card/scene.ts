@@ -7,7 +7,7 @@ import { WATERMARK, withWatermark, type Style } from "./style";
 import { backdrop } from "./templates/parts";
 import { headline, line } from "./text";
 import { loadFaces, typesetter } from "./typesetter";
-import type { CardFrame, Edits, Extra, FormatId, Layer, Logo, Stage, TextLayer } from "./types";
+import type { CardFrame, Edits, Extra, FormatId, Layer, Logo, ShapeLayer, Stage, TextLayer } from "./types";
 import { faceOf, type VoiceId } from "./voices";
 
 export interface StageOptions extends Style {
@@ -41,15 +41,15 @@ function hugged(layer: TextLayer): TextLayer {
 const ROOMY_FRAME = 36;
 
 /** One quiet line in the margin at the foot of the card, clear of the layout. It sits on the frame when there is one. */
-export function watermark(stage: Stage, frame: CardFrame | null): TextLayer {
+export function watermark(stage: Stage, frame: CardFrame | null, paper?: string): TextLayer {
   const size = 22;
   const border = frame?.width ?? 0;
   const onFrame = frame !== null && border >= ROOMY_FRAME;
   const middle = stage.h - (onFrame ? border / 2 : Math.max(34, border + 20));
   const words = line(stage, "Made with Storied IT", { x: stage.safe.x, y: middle - size * 0.65, w: stage.safe.w }, {
-    id: WATERMARK, label: "Watermark", size, align: "center", color: onFrame ? readable(frame.color) : stage.palette.ink,
+    id: WATERMARK, label: "Watermark", size, align: "center", color: onFrame ? readable(frame.color) : paper ? readable(paper) : stage.palette.ink,
   });
-  return { ...hugged(words), alpha: 0.6, shadow: !onFrame, overFrame: true };
+  return { ...hugged(words), alpha: 0.6, shadow: !onFrame && !paper, overFrame: true };
 }
 
 /** Puts a drawn background where the layout has its own, or beneath everything where it has none. */
@@ -95,7 +95,10 @@ export async function composeScene(
     drawn: options.ground !== null,
     handle: options.handle,
   };
-  const layers = grounded([...build(stage), ...options.extras.map((extra) => extraLayer(stage, extra)), watermark(stage, options.frame)].filter((layer) => layer !== null), stage, options.ground)
+  const built = build(stage);
+  // A page that runs to the edges needs a dark watermark.
+  const paper = built.find((layer) => layer?.type === "shape" && layer.id === "page") as ShapeLayer | undefined;
+  const layers = grounded([...built, ...options.extras.map((extra) => extraLayer(stage, extra)), watermark(stage, options.frame, paper?.color)].filter((layer) => layer !== null), stage, options.ground)
     .map((layer) => (treatment && layer.id === "art" && layer.type === "art" ? { ...layer, treatment } : layer));
   return { stage, layers, edits: withWatermark(edits, options.watermark), frame: options.frame, art: await prepareArt(layers, stage, options.grade, detail) };
 }

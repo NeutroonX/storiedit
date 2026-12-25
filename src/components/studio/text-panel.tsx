@@ -28,7 +28,7 @@ export function TextPanel({ subject, details }: { subject: Subject; details: Fil
   const update = useStudio((state) => state.update);
   const setWording = useStudio((state) => state.setWording);
   const id = useId();
-  const quoting = TEMPLATES[design.template].kind === "quote" && subject.kind === "film";
+  const quoting = subject.kind === "film" && ["quote", "review"].includes(TEMPLATES[design.template].kind);
   const review = subject.kind === "film" ? subject.entry.review : null;
   const quote = design.words.quote?.text;
   const logos = details?.logos ?? [];

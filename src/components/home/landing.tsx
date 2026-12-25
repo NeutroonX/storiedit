@@ -32,7 +32,7 @@ const ANSWERS = [
   { title: "No password needed", text: "Your Letterboxd username is enough. Your cards are drawn in your browser, and your export file is never uploaded." },
   { title: "How to get in", text: "Storied IT is invite-only for now. Leave your email at the top of this page, and your code comes by email once you are let in." },
 ];
-const LAYOUTS = templateIds("film").length + templateIds("quote").length + templateIds("set").length;
+const LAYOUTS = templateIds("film").length + templateIds("quote").length + templateIds("review").length + templateIds("set").length;
 
 /** `locked` is the same page for visitors who still need an invite. */
 export function Landing({ films, locked = false }: { films: FilmDetails[]; locked?: boolean }) {
