@@ -40,10 +40,12 @@ export function parseCsv(source: string): Record<string, string>[] {
 }
 
 const WANTED = new Set(["diary.csv", "reviews.csv", "profile.csv", "likes/films.csv"]);
+/** Safari on a Mac unpacks the download by itself. Zipped again, everything lies in a folder named after the export. */
+const inside = (name: string) => name.replace(/^letterboxd-[^/]+\//, "");
 
 function open(bytes: Uint8Array): Promise<Unzipped> {
   return new Promise((resolve, reject) => {
-    unzip(bytes, { filter: (file) => WANTED.has(file.name) }, (error, files) => (error ? reject(error) : resolve(files)));
+    unzip(bytes, { filter: (file) => WANTED.has(inside(file.name)) }, (error, files) => (error ? reject(error) : resolve(files)));
   });
 }
 
@@ -75,8 +77,10 @@ export function libraryFromCsv(files: Partial<Record<string, string>>): Library 
     uri: row["Letterboxd URI"] || null,
   }));
 
+  const [profile] = table("profile.csv");
   return {
-    username: table("profile.csv")[0]?.Username ?? "",
+    username: profile?.Username ?? "",
+    name: [profile?.["Given Name"], profile?.["Family Name"]].filter(Boolean).join(" ").trim() || null,
     source: "export",
     entries: entries.filter((entry) => entry.title).sort((a, b) => (b.watchedOn ?? "").localeCompare(a.watchedOn ?? "")),
   };
@@ -89,5 +93,5 @@ export async function readExport(file: File): Promise<Library> {
   } catch {
     throw new ImportError("This file could not be opened as a ZIP.");
   }
-  return libraryFromCsv(Object.fromEntries(Object.entries(files).map(([name, data]) => [name, strFromU8(data)])));
+  return libraryFromCsv(Object.fromEntries(Object.entries(files).map(([name, data]) => [inside(name), strFromU8(data)])));
 }

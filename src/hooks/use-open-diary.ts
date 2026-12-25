@@ -6,8 +6,8 @@ import { useLibrary } from "@/lib/store/library";
 import { useSettings } from "@/lib/store/settings";
 import { track } from "@/lib/telemetry/track";
 
-/** Opens a diary from a username or from an export file, then shows it. */
-export function useOpenDiary() {
+/** Opens a diary from a username or from an export file, then goes to `next`. */
+export function useOpenDiary(next = "/") {
   const router = useRouter();
   const open = useLibrary((state) => state.open);
   return useMutation({
@@ -19,9 +19,12 @@ export function useOpenDiary() {
     onSuccess: (library) => {
       if (library.source === "export") track("action", "Opened an export file");
       // A name chosen for one diary would be wrong on the cards of another.
-      if (library.username !== useLibrary.getState().library?.username) useSettings.getState().setHandle(null);
+      if (library.username !== useLibrary.getState().library?.username) {
+        useSettings.getState().setHandle(null);
+        useSettings.getState().setName(null);
+      }
       open(library);
-      router.push("/");
+      router.push(next);
     },
   });
 }

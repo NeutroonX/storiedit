@@ -9,6 +9,23 @@ export interface FilmRef {
   tmdbType: MediaType | null;
 }
 
+export type CrewRole = "writer" | "cinematography" | "editor" | "composer";
+
+/** What a film's public page adds, for looking back on a whole year. */
+export interface FilmFacts {
+  countries: string[];
+  /** The main language it is spoken in. */
+  language: string | null;
+  /** What members give it on average, out of five, and how many of them rated it. */
+  average: number | null;
+  ratings: number | null;
+  /** Billed names, further down than `cast` goes. */
+  actors: string[];
+  /** Who wrote, shot, cut and scored it. */
+  crew: Record<CrewRole, string[]>;
+  studios: string[];
+}
+
 export interface FilmDetails extends FilmRef {
   poster: string | null;
   backdrop: string | null;
@@ -23,6 +40,8 @@ export interface FilmDetails extends FilmRef {
   /** The title's own lettering, on a clear ground. */
   logos: string[];
   imdbId: string | null;
+  /** Absent when TMDB answered. */
+  facts?: FilmFacts;
 }
 
 export interface DiaryEntry extends FilmRef {
@@ -40,6 +59,8 @@ export interface DiaryEntry extends FilmRef {
 
 export interface Library {
   username: string;
+  /** What they call themselves on Letterboxd. Only an export says, and those opened before this was read have none. */
+  name?: string | null;
   source: "feed" | "export";
   entries: DiaryEntry[];
 }

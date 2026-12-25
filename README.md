@@ -16,6 +16,7 @@ Storied IT turns a Letterboxd diary into things you can post: story cards, short
 - 14 poster designs and 17 backgrounds that the app draws itself.
 - Export as PNG or as a six-second MP4.
 - A yearly recap: hours, streaks, directors, genres and favourites, saved as slides or one video.
+- Wrapped, from 25 December to 30 January: up to 22 animated slides about your year, made from your Letterboxd export ZIP, to share or save as pictures or one video.
 - Installs like an app, and pages you have already opened still work offline.
 
 ## Architecture

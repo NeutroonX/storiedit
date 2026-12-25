@@ -70,11 +70,11 @@ function grounded(layers: Layer[], stage: Stage, ground: string | null): Layer[]
 export async function composeScene(
   options: StageOptions,
   build: (stage: Stage) => (Layer | null)[],
-  { edits = {}, detail = FULL_DETAIL }: { edits?: Edits; detail?: number } = {},
+  { edits = {}, detail = FULL_DETAIL, voices = [], seconds }: { edits?: Edits; detail?: number; voices?: VoiceId[]; seconds?: number } = {},
 ): Promise<Scene> {
   const { format, voice, words, treatment } = options;
   // Some layouts bring a face of their own, so those two are always at hand once a card is drawn.
-  await loadFaces(new Set<VoiceId>([voice, "typed", "script", ...Object.values(words).flatMap((word) => word.voice ?? [])]));
+  await loadFaces(new Set<VoiceId>([voice, "typed", "script", ...voices, ...Object.values(words).flatMap((word) => word.voice ?? [])]));
   const { w, h } = FORMATS[format];
   const system = faceOf("system").family;
   const stage: Stage = {
@@ -95,7 +95,10 @@ export async function composeScene(
     drawn: options.ground !== null,
     handle: options.handle,
   };
-  const layers = grounded([...build(stage), ...options.extras.map((extra) => extraLayer(stage, extra)), watermark(stage, options.frame)].filter((layer) => layer !== null), stage, options.ground)
+  const built = [...build(stage), ...options.extras.map((extra) => extraLayer(stage, extra))].filter((layer) => layer !== null);
+  // A layout can bring a mark of its own, as Wrapped does.
+  if (!built.some((layer) => layer.id === WATERMARK)) built.push(watermark(stage, options.frame));
+  const layers = grounded(built, stage, options.ground)
     .map((layer) => (treatment && layer.id === "art" && layer.type === "art" ? { ...layer, treatment } : layer));
-  return { stage, layers, edits: withWatermark(edits, options.watermark), frame: options.frame, art: await prepareArt(layers, stage, options.grade, detail) };
+  return { stage, layers, edits: withWatermark(edits, options.watermark), frame: options.frame, art: await prepareArt(layers, stage, options.grade, detail), seconds };
 }

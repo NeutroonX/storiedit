@@ -4,15 +4,22 @@ import { NEUTRAL_TINT } from "./color";
 import { isMade } from "./made/name";
 import { addressOf, sizeFor } from "./source";
 import type { ArtLayer, Layer, Logo, Palette, Stage } from "./types";
+import { stripKey } from "./walk";
 
 /** Developed pictures by layer id. */
 export type ArtMap = ReadonlyMap<string, ImageBitmap>;
+
+/** Every picture a layer needs, as a layer of its own. */
+const picturesOf = (layer: Layer): ArtLayer[] =>
+  layer.type === "art" ? [layer]
+  : layer.type === "walk" && layer.strip ? layer.strip.pictures.map((src, i): ArtLayer => ({ type: "art", id: stripKey(layer, i), label: layer.label, box: { x: 0, y: 0, w: 0, h: layer.strip!.h }, src, treatment: "plain", crop: { x: 0.5, y: 0.5, zoom: 1 } }))
+  : [];
 
 /** Blur of a soft background before any is added by hand. */
 const SOFT = 0.5;
 
 /** Whether every picture of a card arrived. */
-export const isComplete = (layers: Layer[], art: ArtMap) => layers.every((layer) => layer.type !== "art" || art.has(layer.id));
+export const isComplete = (layers: Layer[], art: ArtMap) => layers.flatMap(picturesOf).every(({ id }) => art.has(id));
 
 /** What the layout asks of a picture, then what the person asked on top. */
 function gradeFor(layer: ArtLayer, palette: Palette, own: Grade): Grade {
@@ -27,9 +34,8 @@ function gradeFor(layer: ArtLayer, palette: Palette, own: Grade): Grade {
  * longest side in real pixels, so thumbnails stay cheap. Pictures that fail are left out.
  */
 export async function prepareArt(layers: Layer[], stage: Stage, grade: Grade, detail: number): Promise<ArtMap> {
-  const pictures = layers.filter((layer) => layer.type === "art");
   const loaded = await Promise.all(
-    pictures.map(async (layer): Promise<[string, ImageBitmap] | null> => {
+    layers.flatMap(picturesOf).map(async (layer): Promise<[string, ImageBitmap] | null> => {
       const share = (Math.max(layer.box.w, layer.box.h) / Math.max(stage.w, stage.h)) * layer.crop.zoom;
       const longest = layer.treatment === "soft" ? 240 : sizeFor(detail * share);
       try {

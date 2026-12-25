@@ -29,11 +29,12 @@ export const fetchDiary = (username: string, signal?: AbortSignal) =>
   get<Library>(`/api/diary/${encodeURIComponent(username)}`, signal);
 
 /** Browsers keep film details for a day. Raise this when `FilmDetails` changes, so that older copies are not reused. */
-const DETAILS_VERSION = "2";
+const DETAILS_VERSION = "3";
 
-export async function fetchFilm(entry: DiaryEntry, signal?: AbortSignal): Promise<FilmDetails> {
-  const full = await filmFromTmdb(entry, signal);
-  if (full) return full;
+export const fetchFilm = async (entry: DiaryEntry, signal?: AbortSignal): Promise<FilmDetails> => (await filmFromTmdb(entry, signal)) ?? fetchFilmPage(entry, signal);
+
+/** What the film's own page says. Only this one has everything Wrapped counts, whether or not the reader has a TMDB key. */
+export async function fetchFilmPage(entry: DiaryEntry, signal?: AbortSignal): Promise<FilmDetails> {
   const query = new URLSearchParams({ v: DETAILS_VERSION });
   for (const key of ["title", "year", "slug", "tmdbId", "tmdbType", "uri"] as const) {
     if (entry[key] !== null) query.set(key, String(entry[key]));

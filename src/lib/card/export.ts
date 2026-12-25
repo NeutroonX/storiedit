@@ -21,10 +21,18 @@ export async function renderPng(scene: Scene): Promise<Blob> {
 
 export const canRecord = () => typeof VideoEncoder !== "undefined";
 
+/** A scene that is composed when its turn comes, so that a long film never holds all its pictures at once. */
+interface Later {
+  seconds: number;
+  compose: () => Promise<Scene>;
+}
+const composed = (scene: Scene | Later) => ("compose" in scene ? scene.compose() : scene);
+
 /** Scenes play one after another, so a recap becomes a single film. */
-export async function renderMp4(scenes: Scene[], onProgress: (done: number) => void, signal: AbortSignal): Promise<Blob> {
+export async function renderMp4(scenes: (Scene | Later)[], onProgress: (done: number) => void, signal: AbortSignal): Promise<Blob> {
   const { BufferTarget, CanvasSource, getFirstEncodableVideoCodec, Mp4OutputFormat, Output, QUALITY_HIGH } = await import("mediabunny");
-  const { canvas, ctx } = canvasFor(scenes[0]);
+  let scene = await composed(scenes[0]);
+  const { canvas, ctx } = canvasFor(scene);
   const codec = await getFirstEncodableVideoCodec(["avc", "hevc", "av1", "vp9"], { width: canvas.width, height: canvas.height, frameRate: FPS });
   if (!codec) throw new Error("This browser cannot record video. Save a PNG instead.");
 
@@ -34,14 +42,18 @@ export async function renderMp4(scenes: Scene[], onProgress: (done: number) => v
   output.addVideoTrack(source, { frameRate: FPS });
   await output.start();
 
-  const perScene = DURATION * FPS;
-  const total = perScene * scenes.length;
+  const lengths = scenes.map(({ seconds = DURATION }) => Math.round(seconds * FPS));
+  const total = lengths.reduce((sum, length) => sum + length, 0);
+  let frame = 0;
   try {
-    for (let frame = 0; frame < total; frame++) {
-      signal.throwIfAborted();
-      paint(ctx, scenes[Math.floor(frame / perScene)], (frame % perScene) / FPS);
-      await source.add(frame / FPS, 1 / FPS);
-      if (frame % 5 === 0) onProgress(frame / total);
+    for (const [n, length] of lengths.entries()) {
+      if (n) scene = await composed(scenes[n]);
+      for (let i = 0; i < length; i++, frame++) {
+        signal.throwIfAborted();
+        paint(ctx, scene, i / FPS);
+        await source.add(frame / FPS, 1 / FPS);
+        if (frame % 5 === 0) onProgress(frame / total);
+      }
     }
     await output.finalize();
   } catch (error) {
@@ -57,6 +69,16 @@ export function download(blob: Blob, name: string): void {
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+}
+
+/** Files as one ZIP. Pictures and films are compressed already, so it only stores them. */
+export async function zipped(files: File[], name: string): Promise<File> {
+  const { zip } = await import("fflate");
+  const entries = await Promise.all(files.map(async (file) => [file.name, new Uint8Array(await file.arrayBuffer())] as const));
+  const bytes = await new Promise<Uint8Array<ArrayBuffer>>((resolve, reject) =>
+    zip(Object.fromEntries(entries), { level: 0 }, (error, data) => (error ? reject(error) : resolve(data as Uint8Array<ArrayBuffer>))),
+  );
+  return new File([bytes], name, { type: "application/zip" });
 }
 
 /** Opens the system share sheet with the files, or saves them where there is none. */

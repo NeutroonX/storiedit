@@ -13,7 +13,9 @@ import { Footer } from "@/components/app/footer";
 import { TopBar } from "@/components/app/top-bar";
 import { DiaryPoster } from "@/components/diary/diary-poster";
 import { Button } from "@/components/ui/button";
+import { WrappedCard } from "@/components/wrapped/wrapped-card";
 import { useFilm } from "@/hooks/use-film";
+import { useSeason } from "@/hooks/use-season";
 import { useStart } from "@/hooks/use-start";
 import { useRoom, useTints } from "@/hooks/use-tints";
 import { formatDate, formatRuntime } from "@/lib/card/templates/parts";
@@ -30,6 +32,7 @@ export const filmHref = (entry: DiaryEntry) => ({ pathname: "/film", query: { id
 
 export function DiaryHome({ library }: { library: Library }) {
   const start = useStart();
+  const season = useSeason();
   const films = useMemo(() => distinct(library.entries), [library]);
   const featured = films.slice(0, FEATURED);
   const [index, setIndex] = useState(0);
@@ -46,7 +49,8 @@ export function DiaryHome({ library }: { library: Library }) {
       </div>
       <TopBar />
       <main>
-        <section className="mx-auto max-w-7xl lg:flex lg:min-h-[74dvh] lg:flex-col lg:justify-end lg:px-8">
+        <section className="relative mx-auto max-w-7xl lg:flex lg:min-h-[74dvh] lg:flex-col lg:justify-end lg:px-8">
+          {season && <WrappedCard library={library} year={season} className="mx-5 mt-1 mb-7 sm:mx-8 lg:mx-0 lg:mb-10 lg:w-96 xl:absolute xl:right-8 xl:bottom-0 xl:m-0" />}
           <Carousel films={featured} index={index} onIndex={setIndex} />
           <div className="px-5 max-lg:mt-6 max-lg:text-center sm:px-8 lg:px-0">
             <h1 className="flex max-w-3xl items-end max-lg:mx-auto max-lg:justify-center">

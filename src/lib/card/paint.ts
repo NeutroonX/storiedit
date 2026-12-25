@@ -1,5 +1,10 @@
 import type { ArtMap } from "./art";
 import { canTrack, fontString } from "./typesetter";
+import { drawGlobe } from "./globe";
+import { drawLeader } from "./leader";
+import { drawMark } from "./marks";
+import { drawSeats } from "./seats";
+import { drawWalk, stripKey } from "./walk";
 import type { ArtLayer, Box, CardFrame, Edits, Fade, Layer, LayerEdit, Palette, ShapeLayer, Stage, StarsLayer, TextLayer } from "./types";
 
 type Ctx = CanvasRenderingContext2D;
@@ -10,6 +15,8 @@ export interface Scene {
   art: ArtMap;
   edits: Edits;
   frame: CardFrame | null;
+  /** How long it plays, where that is not the usual length. */
+  seconds?: number;
 }
 
 /** Length of an animated card, in seconds. */
@@ -65,8 +72,10 @@ export interface Part {
  * Draws one frame. `time` is null for the still card; the last animated
  * frame settles on exactly the same picture.
  */
-export function paint(ctx: Ctx, { stage, layers, art, edits, frame }: Scene, time: number | null = null, part?: Part): void {
+export function paint(ctx: Ctx, scene: Scene, time: number | null = null, part?: Part): void {
+  const { stage, layers, art, edits, frame, seconds = DURATION } = scene;
   const { w, h, palette } = stage;
+  const unit = ctx.getTransform().a;
   if (!part || part.side === "under") {
     ctx.fillStyle = palette.ground;
     ctx.fillRect(0, 0, w, h);
@@ -92,9 +101,9 @@ export function paint(ctx: Ctx, { stage, layers, art, edits, frame }: Scene, tim
     if (i === above) drawBorder();
     if (part && !(part.side === "alone" ? i === cut : part.side === "under" ? i < cut : i > cut)) return;
     const edit = edits[layer.id] ?? NO_EDIT;
-    const start = layer.fixed ? 0 : 0.25 + turn++ * stagger;
-    if (edit.hidden) return;
-    const shown = time === null || layer.fixed ? 1 : easeOut(clamp01((time - start) / ENTER));
+    const start = layer.at ?? (layer.fixed ? 0 : 0.25 + turn++ * stagger);
+    if (edit.hidden || (layer.until !== undefined && (time === null || time >= layer.until))) return;
+    const shown = time === null || (layer.fixed && layer.at === undefined) ? 1 : easeOut(clamp01((time - start) / (layer.takes ?? ENTER)));
     if (shown === 0) return;
 
     ctx.save();
@@ -107,18 +116,167 @@ export function paint(ctx: Ctx, { stage, layers, art, edits, frame }: Scene, tim
 
     const grows = layer.type === "shape" && layer.grows;
     ctx.globalAlpha = (grows ? 1 : shown) * (edit.opacity ?? 1);
-    if (!grows) ctx.translate(0, (1 - shown) * 46);
+    if (!grows) comeIn(ctx, layer, shown, w);
+    if (layer.drift && time !== null) travel(ctx, layer.drift, time / seconds);
 
-    if (layer.type === "art") drawArt(ctx, layer, art.get(layer.id), palette, edit, time);
+    if (layer.type === "art") {
+      if (layer.through) ctx.globalAlpha *= 1 - (1 - layer.through.around) * lit(scene, layer.through.text, time);
+      const image = art.get(layer.id);
+      const played = time === null ? null : time / seconds;
+      if (layer.melts && image) drawMelted(ctx, layer, image, palette, edit, played, unit);
+      else drawArt(ctx, layer, image, palette, edit, played);
+    } else if (layer.type === "leader") drawLeader(ctx, layer, time ?? 0);
+    else if (layer.type === "globe") drawGlobe(ctx, layer, time);
+    else if (layer.type === "seats") drawSeats(ctx, layer, time);
+    else if (layer.type === "mark") drawMark(ctx, layer.mark, layer.box);
+    else if (layer.type === "walk") drawWalk(ctx, layer, (layer.strip?.pictures ?? []).map((_, n) => art.get(stripKey(layer, n))), time ?? seconds);
     else {
       const inked = edit.color ? { ...layer, color: edit.color } : layer;
-      if (inked.type === "text") drawText(ctx, inked);
-      else if (inked.type === "stars") drawStars(ctx, inked);
+      if (inked.type === "text") {
+        if (layers.some((other) => other.type === "art" && other.through?.text === inked.id)) drawThrough(ctx, scene, inked, time, unit);
+        else drawText(ctx, inked, shown);
+      } else if (inked.type === "stars") drawStars(ctx, inked);
       else drawShape(ctx, inked, grows ? shown : 1);
     }
     ctx.restore();
   });
   if (above === order.length) drawBorder();
+}
+
+function comeIn(ctx: Ctx, { box, enter }: Layer, shown: number, w: number) {
+  if (enter === undefined) return ctx.translate(0, (1 - shown) * 46);
+  if (enter === "left" || enter === "right") return ctx.translate((1 - shown) * w * (enter === "left" ? -0.6 : 0.6), 0);
+  if (enter === "fade") return;
+  const size = 1 - (1 - shown) * 0.45;
+  const [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2];
+  ctx.translate(cx, cy);
+  ctx.scale(size, size);
+  ctx.translate(-cx, -cy);
+}
+
+const travel = (ctx: Ctx, { x = 0, y = 0 }: NonNullable<Layer["drift"]>, played: number) => ctx.translate(x * (played - 0.5), y * (played - 0.5));
+
+/** How far the letters of a text have lit up against the pictures around them. */
+function lit({ layers }: Scene, id: string, time: number | null): number {
+  const text = layers.find((layer) => layer.id === id);
+  return time === null || !text ? 1 : easeOut(clamp01((time - (text.at ?? 0)) / (text.takes ?? ENTER)));
+}
+
+/** A finished part of a card, kept from one frame to the next where drawing it takes long. */
+interface Kept {
+  sheet: HTMLCanvasElement;
+  box: Box;
+  /** What it was made of. Anything else asks for a new one. */
+  of: unknown[];
+}
+
+/** Draws `area` on a sheet of its own. That lies on the card's grid of pixels, so at rest it looks exactly as if it were drawn in place. */
+function keep(area: Box, unit: number, of: unknown[], draw: (inner: Ctx) => void): Kept {
+  const [left, top] = [Math.floor(area.x * unit), Math.floor(area.y * unit)];
+  const kept = document.createElement("canvas");
+  kept.width = Math.ceil((area.x + area.w) * unit) - left;
+  kept.height = Math.ceil((area.y + area.h) * unit) - top;
+  const inner = kept.getContext("2d")!;
+  inner.setTransform(unit, 0, 0, unit, -left, -top);
+  inner.textRendering = "geometricPrecision";
+  draw(inner);
+  return { sheet: kept, box: { x: left / unit, y: top / unit, w: kept.width / unit, h: kept.height / unit }, of };
+}
+
+const pictures = new WeakMap<ArtLayer, Kept>();
+const letters = new WeakMap<TextLayer, Kept>();
+const fits = (kept: Kept | undefined, of: unknown[]) => kept?.of.every((one, i) => one === of[i]) && kept;
+
+function lay(ctx: Ctx, { sheet: kept, box: { x, y, w, h } }: Kept) {
+  ctx.imageSmoothingQuality = "low";
+  ctx.drawImage(kept, x, y, w, h);
+}
+
+/** A picture whose fades are cut out of it, so that what lies behind it shows there. */
+function drawMelted(ctx: Ctx, layer: ArtLayer, image: ImageBitmap, palette: Palette, edit: LayerEdit, played: number | null, unit: number) {
+  const crop = edit.crop ?? layer.crop;
+  const of = [image, crop, unit];
+  let kept = fits(pictures.get(layer), of);
+  if (!kept) pictures.set(layer, (kept = keep(layer.box, unit, of, (inner) => drawArt(inner, layer, image, palette, edit, null))));
+  const nearer = drawingNear(layer, played);
+  const { x, y, w, h } = layer.box;
+  const [ax, ay] = [x + w * crop.x, y + h * crop.y];
+  ctx.translate(ax, ay);
+  ctx.scale(nearer, nearer);
+  ctx.translate(-ax, -ay);
+  lay(ctx, kept);
+}
+
+/** How much larger a picture of the ground still is, as it slowly settles back. */
+const drawingNear = ({ fixed, enter }: ArtLayer, played: number | null) => (fixed && enter !== "zoom" && played !== null ? 1 + 0.07 * (1 - played) : 1);
+
+let sheet: HTMLCanvasElement | undefined;
+
+/** Draws on a clear sheet of the same size, then lays that over the card. Nothing outside `area` is kept, which saves most of the work. */
+function aside(ctx: Ctx, area: Box, draw: (inner: Ctx) => void) {
+  const { width, height } = ctx.canvas;
+  const place = ctx.getTransform();
+  const corners = [area.x, area.x + area.w].flatMap((x) => [area.y, area.y + area.h].map((y) => place.transformPoint({ x, y })));
+  const span = (values: number[], end: number) => [Math.max(0, Math.floor(Math.min(...values)) - 1), Math.min(end, Math.ceil(Math.max(...values)) + 1)];
+  const [left, right] = span(corners.map(({ x }) => x), width);
+  const [top, bottom] = span(corners.map(({ y }) => y), height);
+  const [w, h] = [right - left, bottom - top];
+  if (w <= 0 || h <= 0) return;
+
+  sheet ??= document.createElement("canvas");
+  if (sheet.width !== width || sheet.height !== height) [sheet.width, sheet.height] = [width, height];
+  const inner = sheet.getContext("2d")!;
+  inner.save();
+  inner.setTransform(1, 0, 0, 1, 0, 0);
+  inner.clearRect(left, top, w, h);
+  inner.beginPath();
+  inner.rect(left, top, w, h);
+  inner.clip();
+  inner.setTransform(place);
+  draw(inner);
+  inner.restore();
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(sheet, left, top, w, h, left, top, w, h);
+  ctx.restore();
+}
+
+/** The letters' own colour stays under the pictures, so that they can be read where a picture is dark. */
+const THROUGH = 0.86;
+
+/** Draws the pictures again, this time only where the letters are. */
+function drawThrough(ctx: Ctx, { stage, layers, art, edits, seconds = DURATION }: Scene, text: TextLayer, time: number | null, unit: number) {
+  const seen = layers.filter((layer) => layer.type === "art" && layer.through?.text === text.id) as ArtLayer[];
+  const ink = (inner: Ctx) => {
+    drawText(inner, text);
+    inner.globalCompositeOperation = "source-atop";
+    for (const layer of seen) {
+      const shown = time === null || layer.at === undefined ? 1 : easeOut(clamp01((time - layer.at) / (layer.takes ?? ENTER)));
+      if (shown === 0) continue;
+      inner.save();
+      inner.globalAlpha = shown * THROUGH;
+      comeIn(inner, layer, shown, stage.w);
+      if (layer.drift && time !== null) travel(inner, layer.drift, time / seconds);
+      drawArt(inner, layer, art.get(layer.id), stage.palette, edits[layer.id] ?? NO_EDIT, time === null ? null : time / seconds);
+      inner.restore();
+    }
+    if (!text.edge) return;
+    inner.globalCompositeOperation = "source-over";
+    inner.lineWidth = text.edge;
+    inner.lineJoin = "round";
+    inner.strokeStyle = text.color;
+    text.lines.forEach((line, i) => inner.strokeText(line.text, text.box.x + line.x, text.box.y + text.baseline + i * text.leading));
+  };
+  // Round letters and tails reach a little past the box.
+  const { x, y, w, h } = text.box;
+  const spare = text.size * 0.3;
+  const area = { x: x - spare, y: y - spare, w: w + spare * 2, h: h + spare * 2 };
+  // Many small pictures come to rest one by one, and from then on the letters stay as they are.
+  const resting = seen.every((layer) => layer.enter === "zoom" && !layer.drift && (time === null || time >= (layer.at ?? 0) + (layer.takes ?? ENTER)));
+  if (!resting) return aside(ctx, area, ink);
+  let kept = fits(letters.get(text), [art, unit]);
+  if (!kept) letters.set(text, (kept = keep(area, unit, [art, unit], ink)));
+  lay(ctx, kept);
 }
 
 function drawFrame(ctx: Ctx, { w, h }: Stage, { width, radius, color }: CardFrame) {
@@ -138,7 +296,8 @@ function castShadow(ctx: Ctx, draw: () => void) {
   ctx.restore();
 }
 
-function drawArt(ctx: Ctx, layer: ArtLayer, image: ImageBitmap | undefined, palette: Palette, edit: LayerEdit, time: number | null) {
+/** `played` is the share of the card that has played, or null for the still. */
+function drawArt(ctx: Ctx, layer: ArtLayer, image: ImageBitmap | undefined, palette: Palette, edit: LayerEdit, played: number | null) {
   const { x, y, w, h } = layer.box;
   if (layer.whole) {
     if (image) drawWhole(ctx, layer.box, image, layer.whole, edit.color);
@@ -159,8 +318,7 @@ function drawArt(ctx: Ctx, layer: ArtLayer, image: ImageBitmap | undefined, pale
   if (image) {
     const crop = edit.crop ?? layer.crop;
     const area = layer.scene ?? layer.box;
-    const drift = layer.fixed && time !== null ? 1 + 0.07 * (1 - time / DURATION) : 1;
-    const cover = Math.max(area.w / image.width, area.h / image.height) * crop.zoom * drift;
+    const cover = Math.max(area.w / image.width, area.h / image.height) * crop.zoom * drawingNear(layer, played);
     const iw = image.width * cover;
     const ih = image.height * cover;
     ctx.imageSmoothingQuality = "high";
@@ -174,6 +332,13 @@ function drawArt(ctx: Ctx, layer: ArtLayer, image: ImageBitmap | undefined, pale
     ctx.fillRect(x, y, w, h);
   }
   ctx.restore();
+  if (layer.rim) {
+    roundRect(ctx, { x: x + 1, y: y + 1, w: w - 2, h: h - 2 }, Math.max(0, radius - 1));
+    ctx.strokeStyle = rgba(palette.ink, layer.rim);
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  if (layer.melts) ctx.globalCompositeOperation = "destination-out";
   // Outside the clip and slightly oversized: a clipped fade leaves a hairline of art along its edge.
   for (const fade of layer.fades ?? []) drawFade(ctx, layer.box, fade, palette.ground);
 }
@@ -227,7 +392,18 @@ function drawFade(ctx: Ctx, { x, y, w, h }: Box, { edge, reach, solid = 0 }: Fad
   ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
 }
 
-function drawText(ctx: Ctx, layer: TextLayer) {
+/** The number a text has reached on its way up, set so that it grows from the side it is aligned to. */
+function counted(ctx: Ctx, { lines, counts }: TextLayer, shown: number): TextLayer["lines"] {
+  if (!counts || shown === 1) return lines;
+  const now = Math.round(counts.to * shown).toLocaleString("en");
+  return lines.map(({ text, x }) => {
+    const running = text.replace(/\d[\d,]*/, now);
+    const slack = ctx.measureText(text).width - ctx.measureText(running).width;
+    return { text: running, x: x + slack * (counts.from === "left" ? 0 : counts.from === "center" ? 0.5 : 1) };
+  });
+}
+
+function drawText(ctx: Ctx, layer: TextLayer, shown = 1) {
   ctx.font = fontString(layer.face, layer.size);
   ctx.fillStyle = layer.color;
   ctx.globalAlpha *= layer.alpha ?? 1;
@@ -237,7 +413,7 @@ function drawText(ctx: Ctx, layer: TextLayer) {
   }
   ctx.textBaseline = "alphabetic";
   if (canTrack()) ctx.letterSpacing = `${layer.tracking * layer.size}px`;
-  layer.lines.forEach((line, i) => ctx.fillText(line.text, layer.box.x + line.x, layer.box.y + layer.baseline + i * layer.leading));
+  counted(ctx, layer, shown).forEach((line, i) => ctx.fillText(line.text, layer.box.x + line.x, layer.box.y + layer.baseline + i * layer.leading));
   if (layer.stamped) {
     const pad = layer.size * 0.42;
     const { x, y, w, h } = layer.box;
@@ -265,7 +441,11 @@ function drawShape(ctx: Ctx, layer: ShapeLayer, grown: number) {
   if (layer.stroke) {
     ctx.strokeStyle = layer.color;
     ctx.lineWidth = layer.stroke;
-    outline();
+    if (layer.arc !== undefined) {
+      ctx.lineCap = layer.cut ? "butt" : "round";
+      ctx.beginPath();
+      ctx.arc(x + w / 2, y + h / 2, (Math.min(w, h) - layer.stroke) / 2, -Math.PI / 2, (layer.arc * (layer.grows === "round" ? grown : 1) * 2 - 0.5) * Math.PI);
+    } else outline();
     ctx.stroke();
     return;
   }

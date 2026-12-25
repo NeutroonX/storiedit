@@ -1,4 +1,4 @@
-import type { DiaryEntry, FilmDetails, MediaType } from "@/lib/film/types";
+import type { CrewRole, DiaryEntry, FilmDetails, MediaType } from "@/lib/film/types";
 
 const ENTITIES: Record<string, string> = {
   amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
@@ -79,7 +79,13 @@ interface FilmSchema {
   genre?: string[];
   director?: { name: string }[];
   actor?: { name: string }[];
+  countryOfOrigin?: { name: string }[];
+  productionCompany?: { name: string }[];
+  aggregateRating?: { ratingValue?: number; ratingCount?: number };
 }
+
+/** How far down the billing a name still counts as one of the film's actors. */
+const BILLED = 16;
 
 export function parseFilmPage(slug: string, html: string): FilmDetails | null {
   const meta = (property: string) => {
@@ -104,6 +110,7 @@ export function parseFilmPage(slug: string, html: string): FilmDetails | null {
   // Films without a still fall back to the site's own artwork, which is no use on a card.
   const backdrop = still?.includes("/resized/") && !still.includes("film-poster") ? still : null;
   const poster = schema.image ?? null;
+  const crew = (role: CrewRole) => [...new Set([...html.matchAll(new RegExp(`href="/${role}/[^"]+"[^>]*>([^<]+)<`, "g"))].map((match) => decodeEntities(match[1]).trim()))];
 
   return {
     slug,
@@ -122,5 +129,15 @@ export function parseFilmPage(slug: string, html: string): FilmDetails | null {
     backdrops: backdrop ? [backdrop] : [],
     logos: [],
     imdbId: /imdb\.com\/title\/(tt\d+)/.exec(html)?.[1] ?? null,
+    facts: {
+      countries: schema.countryOfOrigin?.map((country) => country.name) ?? [],
+      // The main language is listed before any others that are spoken.
+      language: /href="\/films\/language\/[^"]+"[^>]*>\s*([^<]+?)\s*</.exec(html)?.[1] ?? null,
+      average: schema.aggregateRating?.ratingValue ?? null,
+      ratings: schema.aggregateRating?.ratingCount ?? null,
+      actors: schema.actor?.slice(0, BILLED).map((person) => person.name) ?? [],
+      crew: { writer: crew("writer"), cinematography: crew("cinematography"), editor: crew("editor"), composer: crew("composer") },
+      studios: schema.productionCompany?.map((studio) => studio.name) ?? [],
+    },
   };
 }

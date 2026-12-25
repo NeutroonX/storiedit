@@ -1,4 +1,6 @@
 import type { DiaryEntry, FilmDetails } from "@/lib/film/types";
+import type { Point } from "@/lib/geo/globe";
+import type { MarkId } from "./marks";
 import type { VoiceId } from "./voices";
 
 export type { VoiceId };
@@ -46,6 +48,9 @@ export interface Crop {
   zoom: number;
 }
 
+/** How a layer comes in. Without one it rises into place. */
+export type Enter = "fade" | "zoom" | "left" | "right";
+
 interface LayerBase {
   id: string;
   /** Name shown in the studio when the layer is selected. */
@@ -57,6 +62,14 @@ interface LayerBase {
   overFrame?: boolean;
   /** Degrees, around the middle of the box. */
   rotate?: number;
+  enter?: Enter;
+  /** Seconds at which it starts to come in, and how long that takes. Without a start, layers take turns. */
+  at?: number;
+  takes?: number;
+  /** Seconds at which it is gone again. The still picture leaves it out. */
+  until?: number;
+  /** How far it travels while the card plays, in card units and along its own turn. The still picture shows it halfway. */
+  drift?: { x?: number; y?: number };
 }
 
 export type Treatment = "plain" | "tinted" | "soft";
@@ -82,6 +95,12 @@ export interface ArtLayer extends LayerBase {
   scene?: Box;
   /** Shows the whole picture, as for a title's lettering. A colour turns it into a silhouette. */
   whole?: { align: "left" | "center" | "right"; ink?: string };
+  /** Its fades let what is behind show through, where they would otherwise turn to ground. */
+  melts?: boolean;
+  /** Seen through the letters of the text layer with this id, and only faintly around them. */
+  through?: { text: string; around: number };
+  /** Opacity of a fine light line around it, which keeps the edge of a dark picture on a dark ground. */
+  rim?: number;
 }
 
 export interface TextLayer extends LayerBase {
@@ -100,6 +119,10 @@ export interface TextLayer extends LayerBase {
   alpha?: number;
   /** A soft shadow that keeps small words readable on any picture. */
   shadow?: boolean;
+  /** Width of a line in the text's colour around letters that a picture is seen through. */
+  edge?: number;
+  /** Counts up to this number while it comes in, growing from the left, the middle or the right. */
+  counts?: { to: number; from: "left" | "center" | "right" };
 }
 
 export interface ShapeLayer extends LayerBase {
@@ -114,10 +137,14 @@ export interface ShapeLayer extends LayerBase {
   notch?: { y: number; r: number };
   /** Opacity at the top and bottom edge, for a shade that deepens downwards. */
   veil?: { from: number; to: number };
+  /** Draws the outline as a ring from the top on, this share of the way round. */
+  arc?: number;
+  /** Cuts the ends of such a ring straight, where they are round otherwise. */
+  cut?: boolean;
   /** Slanted bars of a second colour, for the clapperboard. */
   slants?: string;
   shadow?: boolean;
-  grows?: "up" | "right";
+  grows?: "up" | "right" | "round";
 }
 
 export interface StarsLayer extends LayerBase {
@@ -128,7 +155,71 @@ export interface StarsLayer extends LayerBase {
   outlined?: boolean;
 }
 
-export type Layer = ArtLayer | TextLayer | ShapeLayer | StarsLayer;
+/** The countdown that opens an old film: a clock hand sweeps once for every number. */
+export interface LeaderLayer extends LayerBase {
+  type: "leader";
+  from: number;
+  /** Seconds a number stays. */
+  each: number;
+  color: string;
+}
+
+/** A number whose figures go on legs of their own, along the lower edge of the box or on a strip of film that lies there. */
+export interface WalkLayer extends LayerBase {
+  type: "walk";
+  figures: string;
+  /** Counts up to the number on the way in. */
+  counts?: boolean;
+  /** Height of a figure drawn at its natural proportions, and the middle of each from the left of the box. */
+  size: number;
+  spots: number[];
+  ink: string;
+  /** Colour of the legs on the far side, of the boots and of their soles. */
+  far: string;
+  boots: string;
+  sole: string;
+  /** Seconds at which they set off, this far to the left of their place. Without it they are there from the start. */
+  enters?: number;
+  from?: number;
+  /** They stop at their place, where they walk on otherwise while the ground rolls away under them. */
+  stands?: boolean;
+  strip?: { h: number; pictures: string[]; color: string; hole: string };
+}
+
+/** The Earth in dots, with a route from country to country. It turns along with the route and then rests. */
+export interface GlobeLayer extends LayerBase {
+  type: "globe";
+  /** Colour of the countries on the route. The rest of the land is drawn in `ink`. */
+  color: string;
+  ink: string;
+  /** In the order in which they are reached. */
+  route: (Point & { code: string })[];
+  /** Seconds at which the route sets off and at which it arrives. */
+  flight: { from: number; to: number };
+  /** The point that faces the reader in the end. */
+  view: Point;
+}
+
+/** Rows of cinema seats, seen from the back of the room and lit by the screen in front. All but one are empty. */
+export interface SeatsLayer extends LayerBase {
+  type: "seats";
+  rows: number;
+  /** The row of the taken seat, which is in the middle. The first is 0. */
+  taken: number;
+  /** Colour of the taken seat, and of the light on the others. */
+  color: string;
+  light: string;
+  /** Seconds at which the screen lights the room, how long it takes, and when the seat is taken. */
+  lit: { from: number; takes: number; taken: number };
+}
+
+/** A logo. */
+export interface MarkLayer extends LayerBase {
+  type: "mark";
+  mark: MarkId;
+}
+
+export type Layer = ArtLayer | TextLayer | ShapeLayer | StarsLayer | LeaderLayer | GlobeLayer | MarkLayer | WalkLayer | SeatsLayer;
 
 export interface Toggles {
   rating: boolean;

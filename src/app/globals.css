@@ -141,6 +141,39 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 2px);
   --ease-ios: var(--ease);
+
+  @keyframes ui-col-in {
+    from {
+      max-width: 0;
+      opacity: 0;
+    }
+    to {
+      max-width: 1em;
+      opacity: 1;
+    }
+  }
+
+  @keyframes ui-col-out {
+    from {
+      max-width: 1em;
+      opacity: 1;
+    }
+    to {
+      max-width: 0;
+      opacity: 0;
+    }
+  }
+
+  @keyframes ui-pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
 @layer base {
@@ -254,6 +287,28 @@
   line-height: 1.02;
   letter-spacing: -0.035em;
   min-width: 0;
+}
+
+/* The hand of a film leader darkens the disc as it goes round. It counts down once when it appears, and again under the pointer. */
+@property --swept {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@utility leader {
+  background: conic-gradient(rgb(0 0 0 / 0.24) var(--swept), transparent 0), var(--cta);
+  animation: sweep 1s linear 3;
+
+  :is(a, button):hover > & {
+    animation: sweep 1s linear infinite;
+  }
+}
+
+@keyframes sweep {
+  to {
+    --swept: 360deg;
+  }
 }
 
 /* Art that melts into the room at its foot. */

@@ -57,7 +57,7 @@ export function LayerPanel({ layer, edits, tints, onClose, onChangePicture }: Pr
 
       {!picture && (
         <Field label="Colour">
-          <Swatches colours={[...tints.slice(0, 3), ...CLASSICS]} current={edit.color ?? (layer.type === "art" ? null : layer.color)} onPick={(color) => editLayer(layer.id, { color }, "color")} />
+          <Swatches colours={[...tints.slice(0, 3), ...CLASSICS]} current={edit.color ?? ("color" in layer ? layer.color : null)} onPick={(color) => editLayer(layer.id, { color }, "color")} />
         </Field>
       )}
       <SliderField label="Size" min={15} max={400} value={edit.scale * 100} onChange={(value) => editLayer(layer.id, { scale: value / 100 }, "scale")} />
