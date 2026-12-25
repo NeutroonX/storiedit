@@ -46,7 +46,7 @@ const FILM = {
   cinematic: { kind: "review", group: "title", shows: "still", name: "Cinematic", build: review.cinematic },
   vibrant: { kind: "review", group: "title", shows: "still", name: "Vibrant", build: review.vibrant },
   duotone: { kind: "review", group: "title", shows: "still", name: "Duotone", build: review.duotone },
-  wrapped: { kind: "review", group: "title", shows: "still", name: "Wrapped", build: review.wrapped },
+  wrapped: { kind: "review", group: "title", shows: "still", name: "Bold", build: review.wrapped },
   filmPage: { kind: "review", group: "title", shows: "still", name: "Film page", build: review.filmPage },
   shout: { kind: "quote", group: "title", shows: "both", name: "Shout", build: quote.shout },
   gazette: { kind: "review", group: "object", shows: "still", name: "Gazette", build: review.gazette },
